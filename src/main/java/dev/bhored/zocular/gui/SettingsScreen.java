@@ -206,7 +206,7 @@ public final class SettingsScreen extends Screen {
 			int iconColor = selected ? Theme.ACCENT : hover ? Theme.TEXT : Theme.TEXT_MUTED;
 			Theme.sprite(graphics, entry.icon(), x + (compact ? 6 : 8), itemY + 4, 12, 12, iconColor);
 			if (!compact) {
-				graphics.drawString(font, entry.title(), x + 26, itemY + 6, selected || hover ? Theme.TEXT : Theme.TEXT_MUTED, false);
+				graphics.drawString(font, trim(entry.title(), w - 30), x + 26, itemY + 6, selected || hover ? Theme.TEXT : Theme.TEXT_MUTED, false);
 			} else if (hover) {
 				setTooltipForNextRenderPass(entry.title());
 			}
@@ -337,14 +337,16 @@ public final class SettingsScreen extends Screen {
 
 	private void drawFooter(GuiGraphics graphics, int mouseX, int mouseY) {
 		int y = panelY + panelHeight - 26;
-		boolean resetHover = inside(mouseX, mouseY, contentX, y, FOOTER_BUTTON_WIDTH, 18);
-		Theme.box(graphics, contentX, y, FOOTER_BUTTON_WIDTH, 18, resetHover ? Theme.SURFACE_ACTIVE : Theme.SURFACE);
-		graphics.drawCenteredString(font, Component.translatable("zocular.settings.reset_page"), contentX + FOOTER_BUTTON_WIDTH / 2, y + 5, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
+		int resetWidth = resetWidth();
+		boolean resetHover = inside(mouseX, mouseY, contentX, y, resetWidth, 18);
+		Theme.box(graphics, contentX, y, resetWidth, 18, resetHover ? Theme.SURFACE_ACTIVE : Theme.SURFACE);
+		graphics.drawCenteredString(font, Component.translatable("zocular.settings.reset_page"), contentX + resetWidth / 2, y + 5, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
 
-		int doneX = contentX + contentWidth - FOOTER_BUTTON_WIDTH;
-		boolean doneHover = inside(mouseX, mouseY, doneX, y, FOOTER_BUTTON_WIDTH, 18);
-		Theme.box(graphics, doneX, y, FOOTER_BUTTON_WIDTH, 18, doneHover ? Theme.ACCENT_BRIGHT : Theme.ACCENT);
-		graphics.drawCenteredString(font, Component.translatable("gui.done"), doneX + FOOTER_BUTTON_WIDTH / 2, y + 5, Theme.ON_ACCENT);
+		int doneWidth = doneWidth();
+		int doneX = contentX + contentWidth - doneWidth;
+		boolean doneHover = inside(mouseX, mouseY, doneX, y, doneWidth, 18);
+		Theme.box(graphics, doneX, y, doneWidth, 18, doneHover ? Theme.ACCENT_BRIGHT : Theme.ACCENT);
+		graphics.drawCenteredString(font, Component.translatable("gui.done"), doneX + doneWidth / 2, y + 5, Theme.ON_ACCENT);
 	}
 
 	@Override
@@ -358,12 +360,12 @@ public final class SettingsScreen extends Screen {
 
 		int footerY = panelY + panelHeight - 26;
 		if (inside(mouseX, mouseY, closeX(), panelY + 8, 14, 14)
-				|| inside(mouseX, mouseY, contentX + contentWidth - FOOTER_BUTTON_WIDTH, footerY, FOOTER_BUTTON_WIDTH, 18)) {
+				|| inside(mouseX, mouseY, contentX + contentWidth - doneWidth(), footerY, doneWidth(), 18)) {
 			playClickSound();
 			onClose();
 			return true;
 		}
-		if (inside(mouseX, mouseY, contentX, footerY, FOOTER_BUTTON_WIDTH, 18)) {
+		if (inside(mouseX, mouseY, contentX, footerY, resetWidth(), 18)) {
 			resetPage();
 			return true;
 		}
@@ -478,6 +480,15 @@ public final class SettingsScreen extends Screen {
 
 	private void playClickSound() {
 		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+	}
+
+	/** The footer buttons grow to fit longer translations. */
+	private int resetWidth() {
+		return Math.max(FOOTER_BUTTON_WIDTH, font.width(Component.translatable("zocular.settings.reset_page")) + 12);
+	}
+
+	private int doneWidth() {
+		return Math.max(FOOTER_BUTTON_WIDTH, font.width(Component.translatable("gui.done")) + 12);
 	}
 
 	private String trim(Component text, int width) {

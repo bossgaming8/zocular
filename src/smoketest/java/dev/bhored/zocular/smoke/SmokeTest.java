@@ -226,7 +226,18 @@ public final class SmokeTest implements ClientModInitializer {
 		step(10, "roof", minecraft -> command(minecraft, "fill ~-3 ~3 ~-3 ~3 ~3 ~3 minecraft:oak_planks"));
 		step(0, "roof check", minecraft -> check(cameraDistance(minecraft) > 12.0,
 			"a roof over the player must not pull the RPG camera in, got " + cameraDistance(minecraft)));
-		step(5, "roof off", minecraft -> command(minecraft, "fill ~-3 ~3 ~-3 ~3 ~3 ~3 minecraft:air"));
+		step(0, "roof cut", minecraft -> {
+			double cut = CameraControl.get().rpgCut();
+			double expected = Math.floor(minecraft.player.getY()) + 3 - 0.02;
+			check(Math.abs(cut - expected) < 0.01, "the roof is cut away just under it, cut at " + cut + ", expected " + expected);
+			check(!minecraft.smartCull, "chunk culling pauses while the roof is cut away");
+		});
+		shot("rpg-cutaway");
+		step(15, "roof off", minecraft -> command(minecraft, "fill ~-3 ~3 ~-3 ~3 ~3 ~3 minecraft:air"));
+		step(0, "cut gone", minecraft -> {
+			check(Double.isNaN(CameraControl.get().rpgCut()), "the cut goes once the roof is gone");
+			check(minecraft.smartCull, "chunk culling comes back once the roof is gone");
+		});
 		step(15, "walk right", minecraft -> {
 			before = minecraft.player.position();
 			minecraft.options.keyRight.setDown(true);

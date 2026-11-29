@@ -10,6 +10,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -45,6 +47,8 @@ public final class Overhead {
 	private static final double CURSOR_RANGE = 160.0;
 	private static final double EDGE = 0.02;
 	private static final long STUCK_MS = 1500L;
+	private static final int CEILING_SEARCH = 24;
+	private static final long CUT_LINGER_MS = 400L;
 
 	private float yaw;
 	private float targetYaw;
@@ -55,6 +59,8 @@ public final class Overhead {
 	private @Nullable Entity aimEntity;
 
 	private Style style = Style.OVERHEAD;
+	private double cutY = Double.NaN;
+	private long cutSeen;
 	private LeagueCamera camera = LeagueCamera.FOLLOW;
 	private boolean recentering;
 
@@ -73,6 +79,7 @@ public final class Overhead {
 			targetYaw = Math.round(player.getYRot() / TURN_STEP) * TURN_STEP;
 		}
 		yaw = targetYaw;
+		cutY = Double.NaN;
 		distance = newStyle == Style.RPG ? ZocularConfig.get().rpg.distance : ZocularConfig.get().overhead.distance;
 		shownDistance = distance;
 		focus = null;
@@ -98,6 +105,11 @@ public final class Overhead {
 
 	public boolean isRpg() {
 		return style == Style.RPG;
+	}
+
+	/** The height above which the RPG view hides the world (see {@link Cutaway}), or NaN when nothing is hidden. */
+	public double cutY() {
+		return style == Style.RPG ? cutY : Double.NaN;
 	}
 
 	public LeagueCamera camera() {
@@ -160,9 +172,12 @@ public final class Overhead {
 		float pitch = rpg ? ZocularConfig.get().rpg.angle : config.angle;
 		Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
 		Vec3 position = focus.subtract(forward.scale(shownDistance));
-		// Don't put the camera inside a hill or a roof; pull it in towards the focus instead. The RPG view only
-		// does that underground, so walking under a tree or an awning doesn't make it jump.
-		if (!rpg || insideBlock(player, position)) {
+		if (rpg) {
+			// The RPG camera never moves in. Whatever is in the way (a roof, a floor above, leaves, a hill) is cut
+			// away instead, like indoors in the handheld games.
+			cutY = cutHeight(player, focus, position);
+		} else {
+			// Don't put the camera inside a hill or a roof; pull it in towards the focus instead.
 			HitResult wall = player.level().clip(new ClipContext(focus, position, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
 			if (wall.getType() != HitResult.Type.MISS) {
 				position = wall.getLocation().add(forward.scale(0.3));
@@ -175,9 +190,41 @@ public final class Overhead {
 		return new Pose(position, yaw, pitch, 0.0F);
 	}
 
-	private static boolean insideBlock(LocalPlayer player, Vec3 position) {
-		BlockPos pos = BlockPos.containing(position);
-		return !player.level().getBlockState(pos).getCollisionShape(player.level(), pos).isEmpty();
+	/**
+	 * Where to cut the world off: just under the first ceiling above the player (a roof, the floor above, leaves),
+	 * or above head height when a hill or a wall stands between the camera and the player. NaN when nothing needs
+	 * cutting. A cut stays a moment after it stops being needed, so walking through a doorway doesn't flicker.
+	 */
+	private double cutHeight(LocalPlayer player, Vec3 focus, Vec3 camera) {
+		if (!ZocularConfig.get().rpg.cutaway) {
+			return Double.NaN;
+		}
+		Level level = player.level();
+		BlockPos feet = player.blockPosition();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		double wanted = Double.NaN;
+		for (int up = 2; up <= CEILING_SEARCH; up++) {
+			pos.set(feet.getX(), feet.getY() + up, feet.getZ());
+			BlockState state = level.getBlockState(pos);
+			if (!state.isAir() && !state.getCollisionShape(level, pos).isEmpty()) {
+				wanted = pos.getY() - 0.02;
+				break;
+			}
+		}
+		if (Double.isNaN(wanted)) {
+			HitResult wall = level.clip(new ClipContext(focus, camera, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+			if (wall.getType() != HitResult.Type.MISS) {
+				wanted = player.getY() + 2.6;
+			}
+		}
+		long now = System.currentTimeMillis();
+		if (!Double.isNaN(wanted)) {
+			cutY = wanted;
+			cutSeen = now;
+		} else if (now - cutSeen > CUT_LINGER_MS) {
+			cutY = Double.NaN;
+		}
+		return cutY;
 	}
 
 	/** Free camera: pushing the mouse against a screen edge slides the camera that way, faster when it is higher. */

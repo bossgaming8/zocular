@@ -190,6 +190,7 @@ public final class Settings {
 			slider("rpg.distance", 6.0F, 64.0F, 1.0F, format("blocks", "%.0f"), c -> c.rpg.distance, (c, v) -> c.rpg.distance = v),
 			slider("rpg.angle", 30.0F, 85.0F, 1.0F, format("degrees", "%.0f"), c -> c.rpg.angle, (c, v) -> c.rpg.angle = v),
 			slider("rpg.fov", 10.0F, 90.0F, 1.0F, format("degrees", "%.0f"), c -> c.rpg.fov, (c, v) -> c.rpg.fov = v),
+			toggle("rpg.cutaway", c -> c.rpg.cutaway, (c, v) -> c.rpg.cutaway = v),
 			new Note("camera.rpg", () -> new Object[] {
 				keyName(Keybinds.RPG), moveKeys(), keyName(Keybinds.ROLL_LEFT), keyName(Keybinds.ROLL_RIGHT), keyName(Keybinds.ZOOM)
 			}),

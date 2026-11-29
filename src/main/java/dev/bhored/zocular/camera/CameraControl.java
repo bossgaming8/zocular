@@ -39,6 +39,8 @@ public final class CameraControl {
 	private final Director director = new Director();
 	private final KeyframePath path = new KeyframePath();
 	private final Overhead overhead = new Overhead();
+	private boolean cullingPaused;
+	private boolean savedSmartCull = true;
 
 	private Mode mode = Mode.NONE;
 	private @Nullable LocalPlayer owner;
@@ -174,6 +176,7 @@ public final class CameraControl {
 		lastFrame = now;
 
 		Zoom.update(minecraft, dt);
+		updateCulling(minecraft);
 		if (mode == Mode.NONE || owner == null || minecraft.level == null) {
 			return null;
 		}
@@ -400,6 +403,29 @@ public final class CameraControl {
 		return mode == Mode.OVERHEAD && overhead.isRpg();
 	}
 
+	/** The height above which the RPG view hides the world right now, or NaN. */
+	public double rpgCut() {
+		return rpgActive() ? overhead.cutY() : Double.NaN;
+	}
+
+	/**
+	 * Minecraft skips drawing chunks it thinks the camera can't see past solid blocks. With the roof cut away the
+	 * room under it is in plain view, so that check is paused while a cut is showing and put back afterwards.
+	 */
+	private void updateCulling(Minecraft minecraft) {
+		boolean pause = !Double.isNaN(rpgCut());
+		if (pause == cullingPaused) {
+			return;
+		}
+		if (pause) {
+			savedSmartCull = minecraft.smartCull;
+			minecraft.smartCull = false;
+		} else {
+			minecraft.smartCull = savedSmartCull;
+		}
+		cullingPaused = pause;
+	}
+
 	private void endOverhead(Minecraft minecraft) {
 		if (mode != Mode.OVERHEAD) {
 			return;
@@ -423,6 +449,10 @@ public final class CameraControl {
 	}
 
 	private void release(Minecraft minecraft) {
+		if (cullingPaused) {
+			minecraft.smartCull = savedSmartCull;
+			cullingPaused = false;
+		}
 		minecraft.options.setCameraType(previousCameraType);
 		restoreHud(minecraft);
 		owner = null;
