@@ -36,7 +36,7 @@ Press **F4** to fly the camera anywhere while your character waits where you lef
 In freecam, **left-click** to drop keyframes along a route and **right-click** to play them back as one smooth shot. The camera follows a spline at an even speed with gentle easing, which makes it easy to film build tours and trailers.
 
 ### RPG view
-Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it.
+Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it. Indoors, everything above your head is cut away so you see the room from above.
 
 ### Third person
 Adjust the third-person distance, switch to an over-the-shoulder view, and roll the horizon for dutch angles in freecam and cinematic shots.

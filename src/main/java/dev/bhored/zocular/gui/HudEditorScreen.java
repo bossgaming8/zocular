@@ -90,18 +90,18 @@ public final class HudEditorScreen extends Screen {
 		graphics.centeredText(font, Component.translatable("zocular.hud_editor.hint"), width / 2, box[1] + 18, Theme.TEXT_MUTED);
 
 		int buttonY = box[1] + 31;
-		int resetX = width / 2 - BUTTON_WIDTH - 3;
+		int resetX = width / 2 - buttonWidth() - 3;
 		int doneX = width / 2 + 3;
-		boolean resetHover = inside(mouseX, mouseY, resetX, buttonY, BUTTON_WIDTH, 16);
-		boolean doneHover = inside(mouseX, mouseY, doneX, buttonY, BUTTON_WIDTH, 16);
-		Theme.box(graphics, resetX, buttonY, BUTTON_WIDTH, 16, resetHover ? Theme.SURFACE_ACTIVE : Theme.SURFACE);
-		graphics.centeredText(font, Component.translatable("zocular.hud_editor.reset_all"), resetX + BUTTON_WIDTH / 2, buttonY + 4, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
-		Theme.box(graphics, doneX, buttonY, BUTTON_WIDTH, 16, doneHover ? Theme.ACCENT_BRIGHT : Theme.ACCENT);
-		graphics.centeredText(font, Component.translatable("gui.done"), doneX + BUTTON_WIDTH / 2, buttonY + 4, Theme.ON_ACCENT);
+		boolean resetHover = inside(mouseX, mouseY, resetX, buttonY, buttonWidth(), 16);
+		boolean doneHover = inside(mouseX, mouseY, doneX, buttonY, buttonWidth(), 16);
+		Theme.box(graphics, resetX, buttonY, buttonWidth(), 16, resetHover ? Theme.SURFACE_ACTIVE : Theme.SURFACE);
+		graphics.centeredText(font, Component.translatable("zocular.hud_editor.reset_all"), resetX + buttonWidth() / 2, buttonY + 4, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
+		Theme.box(graphics, doneX, buttonY, buttonWidth(), 16, doneHover ? Theme.ACCENT_BRIGHT : Theme.ACCENT);
+		graphics.centeredText(font, Component.translatable("gui.done"), doneX + buttonWidth() / 2, buttonY + 4, Theme.ON_ACCENT);
 	}
 
 	private int[] toolbarBox() {
-		int boxWidth = Math.max(2 * BUTTON_WIDTH + 30, font.width(Component.translatable("zocular.hud_editor.hint")) + 24);
+		int boxWidth = Math.max(2 * buttonWidth() + 30, font.width(Component.translatable("zocular.hud_editor.hint")) + 24);
 		return new int[] {(width - boxWidth) / 2, height / 2 + 24, boxWidth, 53};
 	}
 
@@ -111,14 +111,14 @@ public final class HudEditorScreen extends Screen {
 		double mouseY = event.y();
 		int[] box = toolbarBox();
 		int buttonY = box[1] + 31;
-		if (inside(mouseX, mouseY, width / 2 - BUTTON_WIDTH - 3, buttonY, BUTTON_WIDTH, 16)) {
+		if (inside(mouseX, mouseY, width / 2 - buttonWidth() - 3, buttonY, buttonWidth(), 16)) {
 			for (Element element : Element.values()) {
 				HudLayout.reset(element);
 			}
 			playClickSound();
 			return true;
 		}
-		if (inside(mouseX, mouseY, width / 2 + 3, buttonY, BUTTON_WIDTH, 16)) {
+		if (inside(mouseX, mouseY, width / 2 + 3, buttonY, buttonWidth(), 16)) {
 			playClickSound();
 			onClose();
 			return true;
@@ -165,6 +165,12 @@ public final class HudEditorScreen extends Screen {
 	public boolean mouseReleased(MouseButtonEvent event) {
 		dragging = null;
 		return super.mouseReleased(event);
+	}
+
+	/** Both toolbar buttons share one width, wide enough for the longer label in any language. */
+	private int buttonWidth() {
+		int label = Math.max(font.width(Component.translatable("zocular.hud_editor.reset_all")), font.width(Component.translatable("gui.done")));
+		return Math.max(BUTTON_WIDTH, label + 12);
 	}
 
 	@Override

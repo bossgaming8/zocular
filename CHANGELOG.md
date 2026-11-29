@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0 (Minecraft 26.3)
+
+- The RPG view now works indoors. Under a roof, a floor above you, leaves or behind a hill, everything above your head is cut away, so you see yourself and the room from above, like indoors in the handheld games. The camera no longer jumps in or gets stuck against ceilings. Turn it off with Cut away roofs under Camera > RPG view.
+- Zocular now comes in 14 more languages and follows your Minecraft language: Spanish (Spain and Mexico), Brazilian Portuguese, Italian, French, German, Polish, Russian, Ukrainian, Turkish, Chinese (Simplified and Traditional), Japanese and Korean.
+
 ## 2.4.0 (Minecraft 26.3)
 
 - New RPG view (<kbd>0</kbd>): a top-down camera like a handheld RPG. North stays at the top of the screen, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk up, left, down and right on the screen, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. <kbd>[</kbd> and <kbd>]</kbd> turn the camera a quarter at a time, and holding Zoom while you scroll raises or lowers it. Walking under a roof or a tree doesn't make the camera jump in. Height, angle and lens are under Camera > RPG view.
