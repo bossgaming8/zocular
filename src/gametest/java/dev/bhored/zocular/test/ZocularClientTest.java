@@ -361,8 +361,14 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		double roofed = context.computeOnClient(minecraft -> minecraft.gameRenderer.getMainCamera().position().distanceTo(minecraft.player.getEyePosition()));
 		check(roofed > 12.0, "a roof over the player must not pull the RPG camera in, got " + roofed);
+		double cut = CameraControl.get().rpgCut();
+		check(Math.abs(cut - (-57.02)) < 0.01, "the roof should be cut away just under it, cut at " + cut);
+		check(!context.computeOnClient(minecraft -> minecraft.smartCull), "chunk culling should pause while the roof is cut away");
+		context.takeScreenshot("rpg-cutaway");
 		world.getServer().runCommand("fill -3 -57 17 3 -57 23 minecraft:air");
-		context.waitTicks(5);
+		context.waitTicks(15);
+		check(Double.isNaN(CameraControl.get().rpgCut()), "the cut should go once the roof is gone");
+		check(context.computeOnClient(minecraft -> minecraft.smartCull), "chunk culling should come back once the roof is gone");
 
 		Vec3 before = context.computeOnClient(minecraft -> minecraft.player.position());
 		input.holdKeyFor(options -> options.keyRight, 15);

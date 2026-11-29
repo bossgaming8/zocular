@@ -4,11 +4,16 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.Cutaway;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
@@ -48,5 +53,17 @@ public abstract class GameRendererMixin {
 		if (CameraControl.get().isActive()) {
 			ci.cancel();
 		}
+	}
+
+	// The RPG view's indoor cutaway: the world projection is changed just before it is uploaded for the frame.
+	@ModifyArg(method = "renderLevel", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/renderer/PerspectiveProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
+	private Matrix4f zocular$cutaway(Matrix4f projection) {
+		double cut = CameraControl.get().rpgCut();
+		if (!Double.isNaN(cut)) {
+			Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+			Cutaway.apply(projection, camera.rotation(), camera.position().y, cut);
+		}
+		return projection;
 	}
 }

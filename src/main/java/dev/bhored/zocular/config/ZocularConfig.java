@@ -161,6 +161,7 @@ public final class ZocularConfig {
 		public float distance = 16.0F;
 		public float angle = 50.0F;
 		public float fov = 45.0F;
+		public boolean cutaway = true;
 	}
 
 	public static final class Roll {
