@@ -19,6 +19,7 @@ public final class Keybinds {
 	public static final KeyMapping FREECAM = create("freecam", InputConstants.KEY_F4);
 	public static final KeyMapping OVERHEAD = create("overhead", InputConstants.KEY_MINUS);
 	public static final KeyMapping LEAGUE = create("league", InputConstants.KEY_EQUALS);
+	public static final KeyMapping RPG = create("rpg", InputConstants.KEY_0);
 	public static final KeyMapping FREECAM_PANEL = create("freecam_panel", InputConstants.KEY_H);
 	public static final KeyMapping ROLL_LEFT = create("roll_left", InputConstants.KEY_LBRACKET);
 	public static final KeyMapping ROLL_RIGHT = create("roll_right", InputConstants.KEY_RBRACKET);
@@ -27,7 +28,7 @@ public final class Keybinds {
 	public static final KeyMapping SETTINGS = create("settings", UNBOUND);
 
 	public static final List<KeyMapping> ALL = List.of(
-		ZOOM, ZOOM_IN, ZOOM_OUT, CINEMATIC, NEXT_SHOT, FREECAM, FREECAM_PANEL, OVERHEAD, LEAGUE, ROLL_LEFT, ROLL_RIGHT, ROLL_RESET, SHOULDER, SETTINGS
+		ZOOM, ZOOM_IN, ZOOM_OUT, CINEMATIC, NEXT_SHOT, FREECAM, FREECAM_PANEL, OVERHEAD, LEAGUE, RPG, ROLL_LEFT, ROLL_RIGHT, ROLL_RESET, SHOULDER, SETTINGS
 	);
 
 	private Keybinds() {

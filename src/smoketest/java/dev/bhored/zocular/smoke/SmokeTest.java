@@ -29,6 +29,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -48,6 +49,7 @@ public final class SmokeTest implements ClientModInitializer {
 	private int index;
 	private int waitLeft;
 	private boolean finished;
+	private Vec3 before = Vec3.ZERO;
 
 	@Override
 	public void onInitializeClient() {
@@ -205,6 +207,57 @@ public final class SmokeTest implements ClientModInitializer {
 		shot("league");
 		step(20, "league off", minecraft -> press(Keybinds.LEAGUE));
 		step(0, "league gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "League mode is off"));
+
+		// RPG view: the camera stays north-up behind and above, a roof doesn't pull it in, and the movement keys
+		// walk across the screen with the player facing the way they walk.
+		step(10, "face west", minecraft -> minecraft.player.setYRot(90.0F));
+		step(60, "rpg on", minecraft -> press(Keybinds.RPG));
+		step(0, "rpg camera", minecraft -> {
+			check(CameraControl.get().rpgActive(), "the RPG view is on");
+			check(!CameraControl.get().keepsCursor(), "the RPG view leaves the mouse to aim, no free cursor");
+			Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+			Vec3 eye = minecraft.player.getEyePosition();
+			check(camera.z > eye.z + 5.0, "the RPG camera sits south of the player looking north, camera z " + camera.z + " eye z " + eye.z);
+			check(Math.abs(camera.x - eye.x) < 0.5, "north is straight up the screen, camera x " + camera.x + " eye x " + eye.x);
+			double distance = camera.distanceTo(eye);
+			check(distance > 12.0 && distance < 18.0, "the RPG camera sits about 16 blocks away, got " + distance);
+		});
+		shot("rpg");
+		step(10, "roof", minecraft -> command(minecraft, "fill ~-3 ~3 ~-3 ~3 ~3 ~3 minecraft:oak_planks"));
+		step(0, "roof check", minecraft -> check(cameraDistance(minecraft) > 12.0,
+			"a roof over the player must not pull the RPG camera in, got " + cameraDistance(minecraft)));
+		step(5, "roof off", minecraft -> command(minecraft, "fill ~-3 ~3 ~-3 ~3 ~3 ~3 minecraft:air"));
+		step(15, "walk right", minecraft -> {
+			before = minecraft.player.position();
+			minecraft.options.keyRight.setDown(true);
+		});
+		step(0, "walked right", minecraft -> {
+			minecraft.options.keyRight.setDown(false);
+			Vec3 moved = minecraft.player.position().subtract(before);
+			check(moved.x > 1.0 && Math.abs(moved.z) < 0.3, "D walks right on the screen (east), moved " + moved);
+			float yaw = minecraft.player.getYRot();
+			check(Math.abs(Mth.wrapDegrees(yaw + 90.0F)) < 10.0F, "walking right faces east, yaw " + yaw);
+		});
+		shot("rpg-walked-right");
+		step(15, "walk up", minecraft -> {
+			before = minecraft.player.position();
+			minecraft.options.keyUp.setDown(true);
+		});
+		step(0, "walked up", minecraft -> {
+			minecraft.options.keyUp.setDown(false);
+			Vec3 moved = minecraft.player.position().subtract(before);
+			check(moved.z < -1.0 && Math.abs(moved.x) < 0.3, "W walks up the screen (north), moved " + moved);
+			float yaw = minecraft.player.getYRot();
+			check(Math.abs(Mth.wrapDegrees(yaw - 180.0F)) < 10.0F, "walking up faces north, yaw " + yaw);
+		});
+		step(40, "turn", minecraft -> press(Keybinds.ROLL_RIGHT));
+		step(0, "turned", minecraft -> {
+			float yaw = CameraControl.get().overhead().yaw();
+			check(Math.abs(Mth.wrapDegrees(yaw - 270.0F)) < 3.0F, "] turns the RPG camera a quarter, yaw " + yaw);
+		});
+		step(40, "turn back", minecraft -> press(Keybinds.ROLL_LEFT));
+		step(5, "rpg off", minecraft -> press(Keybinds.RPG));
+		step(0, "rpg gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view is off"));
 
 		// The two Zocular screens.
 		step(15, "settings", minecraft -> minecraft.setScreen(new SettingsScreen(null)));

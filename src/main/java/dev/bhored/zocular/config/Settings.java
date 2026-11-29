@@ -186,6 +186,13 @@ public final class Settings {
 			slider("third_person.max_distance", 16.0F, 256.0F, 4.0F, format("blocks", "%.0f"), c -> c.thirdPerson.maxDistance, (c, v) -> c.thirdPerson.maxDistance = v),
 			cycle("third_person.shoulder", Shoulder.values(), c -> c.thirdPerson.shoulder, (c, v) -> c.thirdPerson.shoulder = v),
 			slider("third_person.shoulder_offset", 0.25F, 1.5F, 0.05F, format("blocks", "%.2f"), c -> c.thirdPerson.shoulderOffset, (c, v) -> c.thirdPerson.shoulderOffset = v),
+			new Heading("camera.rpg"),
+			slider("rpg.distance", 6.0F, 64.0F, 1.0F, format("blocks", "%.0f"), c -> c.rpg.distance, (c, v) -> c.rpg.distance = v),
+			slider("rpg.angle", 30.0F, 85.0F, 1.0F, format("degrees", "%.0f"), c -> c.rpg.angle, (c, v) -> c.rpg.angle = v),
+			slider("rpg.fov", 10.0F, 90.0F, 1.0F, format("degrees", "%.0f"), c -> c.rpg.fov, (c, v) -> c.rpg.fov = v),
+			new Note("camera.rpg", () -> new Object[] {
+				keyName(Keybinds.RPG), moveKeys(), keyName(Keybinds.ROLL_LEFT), keyName(Keybinds.ROLL_RIGHT), keyName(Keybinds.ZOOM)
+			}),
 			new Heading("camera.overhead"),
 			slider("overhead.distance", 6.0F, 64.0F, 1.0F, format("blocks", "%.0f"), c -> c.overhead.distance, (c, v) -> c.overhead.distance = v),
 			slider("overhead.angle", 30.0F, 85.0F, 1.0F, format("degrees", "%.0f"), c -> c.overhead.angle, (c, v) -> c.overhead.angle = v),

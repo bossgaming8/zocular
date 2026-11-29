@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0 (Minecraft 1.21.1)
+
+- New RPG view (<kbd>0</kbd>): a top-down camera like a handheld RPG. North stays at the top of the screen, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk up, left, down and right on the screen, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. <kbd>[</kbd> and <kbd>]</kbd> turn the camera a quarter at a time, and holding Zoom while you scroll raises or lowers it. Walking under a roof or a tree doesn't make the camera jump in. Height, angle and lens are under Camera > RPG view.
+
 ## 2.3.0 (Minecraft 1.21.1)
 
 - Zocular 2.3.0 now runs on Minecraft 1.21.1 too, with everything from 2.3.0 on 26.3: zoom, the cinematic camera, freecam and camera paths, the far third-person view, the overhead view and League mode. Needs Fabric API and Java 21.
