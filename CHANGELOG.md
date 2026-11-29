@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0 (Minecraft 26.3)
+
+- New RPG view (<kbd>0</kbd>): a top-down camera like a handheld RPG. North stays at the top of the screen, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk up, left, down and right on the screen, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. <kbd>[</kbd> and <kbd>]</kbd> turn the camera a quarter at a time, and holding Zoom while you scroll raises or lowers it. Walking under a roof or a tree doesn't make the camera jump in. Height, angle and lens are under Camera > RPG view.
+
 ## 2.3.0 (Minecraft 26.3)
 
 - New League mode (<kbd>=</kbd>): the overhead camera with League-style controls. Right-click somewhere to walk there (hold it to steer), left-click to mine or hit (out of reach, you walk over first), and Shift + right-click to place blocks or open things. <kbd>R</kbd> switches between three cameras: Follow, Free (push the mouse against a screen edge to pan, middle-click brings it back) and Auto-turn (swings round behind the way you walk). A box in the corner shows which camera is on.

@@ -92,10 +92,13 @@ public final class CameraControl {
 			toggleCinematic(minecraft);
 		}
 		if (Keys.pressed(Keybinds.OVERHEAD)) {
-			toggleOverhead(minecraft, false);
+			toggleOverhead(minecraft, Overhead.Style.OVERHEAD);
 		}
 		if (Keys.pressed(Keybinds.LEAGUE)) {
-			toggleOverhead(minecraft, true);
+			toggleOverhead(minecraft, Overhead.Style.LEAGUE);
+		}
+		if (Keys.pressed(Keybinds.RPG)) {
+			toggleOverhead(minecraft, Overhead.Style.RPG);
 		}
 		// The roll keys turn the overhead camera a step at a time; elsewhere they are read while held.
 		if (Keys.pressed(Keybinds.ROLL_LEFT) && mode == Mode.OVERHEAD) {
@@ -142,7 +145,7 @@ public final class CameraControl {
 			Notices.show(Component.translatable("zocular.notice.freecam_hurt"));
 		}
 		lastHurtTime = player.hurtTime;
-		if (mode == Mode.OVERHEAD && minecraft.gui.screen() == null && minecraft.mouseHandler.isMouseGrabbed()) {
+		if (keepsCursor() && minecraft.gui.screen() == null && minecraft.mouseHandler.isMouseGrabbed()) {
 			minecraft.mouseHandler.releaseMouse();
 		}
 	}
@@ -318,16 +321,20 @@ public final class CameraControl {
 	}
 
 	/**
-	 * The overhead and League keys. Pressing the key of the mode you are in leaves it; pressing the other one
-	 * switches straight across without moving the camera.
+	 * The overhead, League and RPG keys. Pressing the key of the mode you are in leaves it; pressing another one
+	 * switches straight across (between overhead and League without moving the camera).
 	 */
-	public void toggleOverhead(Minecraft minecraft, boolean league) {
+	public void toggleOverhead(Minecraft minecraft, Overhead.Style style) {
 		if (mode == Mode.OVERHEAD) {
-			if (overhead.isLeague() == league) {
+			if (overhead.style() == style) {
 				endOverhead(minecraft);
+			} else if (overhead.isRpg() || style == Overhead.Style.RPG) {
+				overhead.start(minecraft.player, style);
+				claimCursor(minecraft, style);
+				showOverheadTitle(style);
 			} else {
-				overhead.setLeague(league);
-				showOverheadTitle(league);
+				overhead.setStyle(style);
+				showOverheadTitle(style);
 			}
 			return;
 		}
@@ -341,21 +348,42 @@ public final class CameraControl {
 		}
 
 		takeOver(minecraft);
-		overhead.start(minecraft.player, league);
+		overhead.start(minecraft.player, style);
 		mode = Mode.OVERHEAD;
-		minecraft.mouseHandler.releaseMouse();
-		showOverheadTitle(league);
+		claimCursor(minecraft, style);
+		showOverheadTitle(style);
 	}
 
-	private void showOverheadTitle(boolean league) {
-		KeyMappingTitle title = league
-			? new KeyMappingTitle("zocular.splash.league", Keybinds.LEAGUE)
-			: new KeyMappingTitle("zocular.splash.overhead", Keybinds.OVERHEAD);
+	/** The overhead and League views play with a free cursor; the RPG view aims with the mouse as usual. */
+	private void claimCursor(Minecraft minecraft, Overhead.Style style) {
+		if (style == Overhead.Style.RPG) {
+			if (minecraft.player != null) {
+				// Look a little down, at what is just in front, like the handheld games.
+				minecraft.player.setXRot(30.0F);
+			}
+			if (minecraft.gui.screen() == null) {
+				minecraft.mouseHandler.grabMouse();
+			}
+		} else {
+			minecraft.mouseHandler.releaseMouse();
+		}
+	}
+
+	private void showOverheadTitle(Overhead.Style style) {
+		KeyMappingTitle title = switch (style) {
+			case LEAGUE -> new KeyMappingTitle("zocular.splash.league", Keybinds.LEAGUE);
+			case RPG -> new KeyMappingTitle("zocular.splash.rpg", Keybinds.RPG);
+			case OVERHEAD -> new KeyMappingTitle("zocular.splash.overhead", Keybinds.OVERHEAD);
+		};
 		if (ZocularConfig.get().overhead.splash) {
 			Splash.show(Component.translatable(title.heading()),
 				Component.translatable("zocular.splash.overhead.hint", title.key().getTranslatedKeyMessage()));
 		} else {
-			Notices.show(Component.translatable(league ? "zocular.notice.league_on" : "zocular.notice.overhead_on"));
+			Notices.show(Component.translatable(switch (style) {
+				case LEAGUE -> "zocular.notice.league_on";
+				case RPG -> "zocular.notice.rpg_on";
+				case OVERHEAD -> "zocular.notice.overhead_on";
+			}));
 		}
 	}
 
@@ -365,6 +393,11 @@ public final class CameraControl {
 	/** True while League mode (the overhead view with click-to-walk) is running. */
 	public boolean leagueActive() {
 		return mode == Mode.OVERHEAD && overhead.isLeague();
+	}
+
+	/** True while the RPG view (the fixed, north-up camera) is running. */
+	public boolean rpgActive() {
+		return mode == Mode.OVERHEAD && overhead.isRpg();
 	}
 
 	private void endOverhead(Minecraft minecraft) {
@@ -510,7 +543,7 @@ public final class CameraControl {
 			case NONE -> vanilla;
 			case FREECAM -> Minecraft.getInstance().options.fov().get();
 			case CINEMATIC -> Mth.lerp(Motion.easeInOut(blend), vanilla, ZocularConfig.get().cinematic.fov);
-			case OVERHEAD -> ZocularConfig.get().overhead.fov;
+			case OVERHEAD -> overhead.isRpg() ? ZocularConfig.get().rpg.fov : ZocularConfig.get().overhead.fov;
 		};
 	}
 
@@ -536,7 +569,19 @@ public final class CameraControl {
 
 	/** True while the overhead view owns the mouse cursor, so the game must not grab it. */
 	public boolean keepsCursor() {
-		return mode == Mode.OVERHEAD;
+		return mode == Mode.OVERHEAD && !overhead.isRpg();
+	}
+
+	/**
+	 * In the RPG view the movement keys walk up, down, left and right on the screen and the player turns to face
+	 * the way they walk. Takes the movement input (x = left, y = forward) and returns the yaw to face, or NaN when
+	 * no movement key is held.
+	 */
+	public float rpgHeading(float left, float forward) {
+		if (left * left + forward * forward < 1.0E-4F) {
+			return Float.NaN;
+		}
+		return overhead.yaw() + (float) Math.toDegrees(Math.atan2(-left, forward));
 	}
 
 	/**

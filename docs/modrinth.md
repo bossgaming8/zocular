@@ -35,6 +35,9 @@ Press **F4** to fly the camera anywhere while your character waits where you lef
 ### Camera paths
 In freecam, **left-click** to drop keyframes along a route and **right-click** to play them back as one smooth shot. The camera follows a spline at an even speed with gentle easing, which makes it easy to film build tours and trailers.
 
+### RPG view
+Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it.
+
 ### Third person
 Adjust the third-person distance, switch to an over-the-shoulder view, and roll the horizon for dutch angles in freecam and cinematic shots.
 
@@ -53,6 +56,7 @@ Everything lives in one settings screen: open it from Mod Menu, type `/zocular`,
 | Next shot | `R` |
 | Freecam | `F4` |
 | Freecam panel full / compact | `H` |
+| RPG view | `0` |
 | Roll left / right / level | `[` / `]` / `\` |
 | Switch shoulder | not bound |
 | Open settings | not bound, or `/zocular` |
