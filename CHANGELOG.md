@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0 (Minecraft 1.21.1)
+
+- Zocular 2.3.0 now runs on Minecraft 1.21.1 too, with everything from 2.3.0 on 26.3: zoom, the cinematic camera, freecam and camera paths, the far third-person view, the overhead view and League mode. Needs Fabric API and Java 21.
+
 ## 2.3.0 (Minecraft 1.21.11)
 
 - Zocular 2.3.0 now runs on Minecraft 1.21.11 too, with everything from 2.3.0 on 26.3: zoom, the cinematic camera, freecam and camera paths, the far third-person view, the overhead view and League mode. Needs Fabric API and Java 21.

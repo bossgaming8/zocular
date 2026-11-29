@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 
 public final class Keybinds {
 	private static final int UNBOUND = InputConstants.UNKNOWN.getValue();
-	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Zocular.id("controls"));
+	private static final String CATEGORY = "key.category.zocular.controls";
 
 	public static final KeyMapping ZOOM = create("zoom", InputConstants.KEY_C);
 	public static final KeyMapping ZOOM_IN = create("zoom_in", UNBOUND);

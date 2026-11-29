@@ -16,15 +16,13 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public final class SettingsScreen extends Screen {
 	private static final int ROW_HEIGHT = 24;
@@ -153,12 +151,14 @@ public final class SettingsScreen extends Screen {
 		if (minecraft.level == null) {
 			renderPanorama(graphics, partialTick);
 		}
-		renderBlurredBackground(graphics);
+		renderBlurredBackground(partialTick);
 		graphics.fillGradient(0, 0, width, height, 0x7A08070A, 0xB008070A);
 	}
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		// 1.21.1 screens draw their own background from render().
+		renderBackground(graphics, mouseX, mouseY, partialTick);
 		long now = System.currentTimeMillis();
 		float dt = lastFrame == 0L ? 0.0F : Math.min((now - lastFrame) / 1000.0F, 0.1F);
 		lastFrame = now;
@@ -208,7 +208,7 @@ public final class SettingsScreen extends Screen {
 			if (!compact) {
 				graphics.drawString(font, entry.title(), x + 26, itemY + 6, selected || hover ? Theme.TEXT : Theme.TEXT_MUTED, false);
 			} else if (hover) {
-				graphics.setTooltipForNextFrame(font, entry.title(), mouseX, mouseY);
+				setTooltipForNextRenderPass(entry.title());
 			}
 			itemY += 22;
 		}
@@ -237,7 +237,7 @@ public final class SettingsScreen extends Screen {
 			boolean hover = inside(mouseX, mouseY, box[0], box[1], 17, 17);
 			if (hover) {
 				Theme.box(graphics, box[0], box[1], 17, 17, Theme.SURFACE_HOVER);
-				graphics.setTooltipForNextFrame(font, link.label(), mouseX, mouseY);
+				setTooltipForNextRenderPass(link.label());
 			}
 			Theme.sprite(graphics, link.icon(), box[0] + 4, box[1] + 4, 9, 9, hover ? Theme.ACCENT : Theme.TEXT_MUTED);
 		}
@@ -348,12 +348,10 @@ public final class SettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double mouseX = event.x();
-		double mouseY = event.y();
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 
 		if (listening != null) {
-			listening.assign(InputConstants.Type.MOUSE.getOrCreate(event.button()));
+			listening.assign(InputConstants.Type.MOUSE.getOrCreate(button));
 			listening = null;
 			return true;
 		}
@@ -402,32 +400,32 @@ public final class SettingsScreen extends Screen {
 
 		if (hovered != null && mouseY >= listTop && mouseY < listBottom) {
 			int rowY = listTop + hovered.y - Math.round(scroll);
-			if (hovered.click(mouseX, mouseY, contentX, rowY, rowWidth(), event.button())) {
+			if (hovered.click(mouseX, mouseY, contentX, rowY, rowWidth(), button)) {
 				buildRows();
 				return true;
 			}
 		}
-		return super.mouseClicked(event, doubleClick);
+		return super.mouseClicked(mouseX, mouseY, button);
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
 		if (draggingScrollbar) {
-			scrollToMouse(event.y());
+			scrollToMouse(mouseY);
 			return true;
 		}
 		if (draggingSlider != null) {
-			draggingSlider.dragTo(event.x(), contentX, rowWidth());
+			draggingSlider.dragTo(mouseX, contentX, rowWidth());
 			return true;
 		}
-		return super.mouseDragged(event, dx, dy);
+		return super.mouseDragged(mouseX, mouseY, button, dx, dy);
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
 		draggingScrollbar = false;
 		draggingSlider = null;
-		return super.mouseReleased(event);
+		return super.mouseReleased(mouseX, mouseY, button);
 	}
 
 	@Override
@@ -443,19 +441,19 @@ public final class SettingsScreen extends Screen {
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
+	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 		if (listening != null) {
-			listening.assign(event.isEscape() ? InputConstants.UNKNOWN : InputConstants.getKey(event));
+			listening.assign(keyCode == InputConstants.KEY_ESCAPE ? InputConstants.UNKNOWN : InputConstants.getKey(keyCode, scanCode));
 			listening = null;
 			return true;
 		}
 		if (hovered instanceof SliderRow slider) {
-			if (event.key() == InputConstants.KEY_LEFT || event.key() == InputConstants.KEY_RIGHT) {
-				slider.setting.nudge(event.key() == InputConstants.KEY_RIGHT ? 1 : -1);
+			if (keyCode == InputConstants.KEY_LEFT || keyCode == InputConstants.KEY_RIGHT) {
+				slider.setting.nudge(keyCode == InputConstants.KEY_RIGHT ? 1 : -1);
 				return true;
 			}
 		}
-		return super.keyPressed(event);
+		return super.keyPressed(keyCode, scanCode, modifiers);
 	}
 
 	private void resetPage() {
@@ -491,7 +489,7 @@ public final class SettingsScreen extends Screen {
 		return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
 	}
 
-	private record Link(String key, Identifier icon, URI uri) {
+	private record Link(String key, ResourceLocation icon, URI uri) {
 		Component label() {
 			return Component.translatable("zocular.link." + key);
 		}

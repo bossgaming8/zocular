@@ -16,20 +16,33 @@ repositories {
 	}
 }
 
-fabricApi {
-	configureTests {
-		createSourceSet = true
-		modId = 'zocular-test'
-		enableGameTests = false
-		enableClientGameTests = true
-		eula = true
+// 1.21.1 has no Fabric client game test API. `./gradlew runSmokeClient` starts a dev client that drives itself
+// through every camera mode, checks the camera, saves screenshots to run/smoke/screenshots and quits.
+sourceSets {
+	smoketest {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
 	}
 }
 
-// ./gradlew runClientGameTest -Pshowcase also records the Modrinth screenshots and clip.
-tasks.named('runClientGameTest') {
-	if (project.hasProperty('showcase')) {
-		jvmArgs '-Dzocular.showcase=true'
+loom {
+	mods {
+		zocular {
+			sourceSet sourceSets.main
+		}
+		'zocular-smoke' {
+			sourceSet sourceSets.smoketest
+		}
+	}
+	runs {
+		smokeClient {
+			client()
+			name 'Smoke Test Client'
+			source sourceSets.smoketest
+			runDir 'run/smoke'
+			vmArg '-Dzocular.smoketest=true'
+			programArgs '--width', '1600', '--height', '900'
+		}
 	}
 }
 

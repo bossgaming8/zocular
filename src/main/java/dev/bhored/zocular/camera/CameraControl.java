@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Owns the camera while freecam or the cinematic camera is running.
@@ -223,7 +223,7 @@ public final class CameraControl {
 		if (previousCameraType.isFirstPerson()) {
 			return new Pose(owner.getEyePosition(partialTicks), owner.getViewYRot(partialTicks), owner.getViewXRot(partialTicks), 0.0F);
 		}
-		return new Pose(camera.position(), camera.yRot(), camera.xRot(), 0.0F);
+		return new Pose(camera.getPosition(), camera.getYRot(), camera.getXRot(), 0.0F);
 	}
 
 	private void updateRoll(float dt) {
@@ -253,7 +253,7 @@ public final class CameraControl {
 
 		Camera camera = minecraft.gameRenderer.getMainCamera();
 		takeOver(minecraft);
-		freecam.start(camera.position(), camera.yRot(), camera.xRot());
+		freecam.start(camera.getPosition(), camera.getYRot(), camera.getXRot());
 		mode = Mode.FREECAM;
 		Notices.show(Component.translatable("zocular.notice.freecam_on"));
 	}
@@ -282,7 +282,7 @@ public final class CameraControl {
 		endOverhead(minecraft);
 
 		Camera camera = minecraft.gameRenderer.getMainCamera();
-		entryPose = new Pose(camera.position(), camera.yRot(), camera.xRot(), 0.0F);
+		entryPose = new Pose(camera.getPosition(), camera.getYRot(), camera.getXRot(), 0.0F);
 		takeOver(minecraft);
 
 		ZocularConfig.Cinematic config = ZocularConfig.get().cinematic;

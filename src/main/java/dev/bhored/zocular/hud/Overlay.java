@@ -11,16 +11,14 @@ import dev.bhored.zocular.gui.HudEditorScreen;
 import dev.bhored.zocular.gui.Theme;
 import dev.bhored.zocular.hud.HudLayout.Element;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ARGB;
+import dev.bhored.zocular.util.ARGB;
 
 /**
  * Zocular's HUD elements. Each draw method measures its element, asks {@link HudLayout} where it goes, draws it
@@ -33,9 +31,11 @@ public final class Overlay {
 	}
 
 	public static void register() {
-		// Letterbox and vignette sit before the sleep layer, the only vanilla layer that still draws with the HUD hidden.
-		HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, Zocular.id("cinema"), Overlay::cinema);
-		HudElementRegistry.addLast(Zocular.id("overlay"), Overlay::overlay);
+		// 1.21.1 runs this after the whole vanilla HUD, and also while the HUD is hidden, which the letterbox needs.
+		HudRenderCallback.EVENT.register((graphics, deltaTracker) -> {
+			cinema(graphics, deltaTracker);
+			overlay(graphics, deltaTracker);
+		});
 	}
 
 	private static void cinema(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -46,7 +46,7 @@ public final class Overlay {
 
 		float vignette = control.vignetteAmount() * config.vignette.strength;
 		if (vignette > 0.01F) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, Theme.VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, 256, 256, 256, 256, ARGB.white(vignette));
+			Theme.blit(graphics, Theme.VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, 256, 256, 256, 256, ARGB.white(vignette));
 		}
 
 		int bar = Math.round(height * config.letterbox * control.letterboxAmount());
@@ -233,13 +233,13 @@ public final class Overlay {
 			return;
 		}
 		net.minecraft.client.Camera camera = minecraft.gameRenderer.getMainCamera();
-		net.minecraft.world.phys.Vec3 offset = target.subtract(camera.position());
-		double depth = offset.x * camera.forwardVector().x() + offset.y * camera.forwardVector().y() + offset.z * camera.forwardVector().z();
+		net.minecraft.world.phys.Vec3 offset = target.subtract(camera.getPosition());
+		double depth = offset.x * camera.getLookVector().x() + offset.y * camera.getLookVector().y() + offset.z * camera.getLookVector().z();
 		if (depth < 0.5) {
 			return;
 		}
-		double right = -(offset.x * camera.leftVector().x() + offset.y * camera.leftVector().y() + offset.z * camera.leftVector().z());
-		double up = offset.x * camera.upVector().x() + offset.y * camera.upVector().y() + offset.z * camera.upVector().z();
+		double right = -(offset.x * camera.getLeftVector().x() + offset.y * camera.getLeftVector().y() + offset.z * camera.getLeftVector().z());
+		double up = offset.x * camera.getUpVector().x() + offset.y * camera.getUpVector().y() + offset.z * camera.getUpVector().z();
 		double tan = Math.tan(Math.toRadians(dev.bhored.zocular.camera.CameraControl.get().renderFov()) / 2.0);
 		double aspect = (double) graphics.guiWidth() / graphics.guiHeight();
 		int gx = (int) Math.round((right / (depth * tan * aspect) + 1.0) / 2.0 * graphics.guiWidth());

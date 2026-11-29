@@ -2,7 +2,7 @@ package dev.bhored.zocular.hud;
 
 import dev.bhored.zocular.config.ZocularConfig;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /** Short status messages such as "Keyframe 3 added". */
 public final class Notices {

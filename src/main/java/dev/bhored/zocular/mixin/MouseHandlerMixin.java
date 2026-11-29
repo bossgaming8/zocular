@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.util.Keys;
 import dev.bhored.zocular.util.LookSmoothing;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -50,7 +51,7 @@ public abstract class MouseHandlerMixin {
 
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void zocular$scroll(long handle, double xOffset, double yOffset, CallbackInfo ci) {
-		if (handle != minecraft.getWindow().handle() || minecraft.player == null
+		if (handle != minecraft.getWindow().getWindow() || minecraft.player == null
 				|| minecraft.screen != null || minecraft.getOverlay() != null) {
 			return;
 		}
@@ -61,7 +62,7 @@ public abstract class MouseHandlerMixin {
 		}
 
 		CameraControl control = CameraControl.get();
-		if (control.mode() == CameraControl.Mode.OVERHEAD && Keybinds.ZOOM.isDown()) {
+		if (control.mode() == CameraControl.Mode.OVERHEAD && Keys.down(Keybinds.ZOOM)) {
 			control.overhead().scroll(amount);
 			ci.cancel();
 		} else if (control.mode() == CameraControl.Mode.FREECAM && !control.playingAlong()) {

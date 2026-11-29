@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Camera.class)
 public abstract class CameraMixin {
 	@Shadow
-	private Level level;
+	private BlockGetter level;
 	@Shadow
 	private boolean detached;
 	@Shadow
@@ -48,10 +48,10 @@ public abstract class CameraMixin {
 	protected abstract void setRotation(float yRot, float xRot);
 
 	@Shadow
-	public abstract Vec3 position();
+	public abstract Vec3 getPosition();
 
 	@Inject(method = "setup", at = @At("HEAD"))
-	private void zocular$beforeUpdate(Level level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
+	private void zocular$beforeUpdate(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (isMainCamera()) {
 			CameraControl.get().beforeCameraUpdate(minecraft);
@@ -59,7 +59,7 @@ public abstract class CameraMixin {
 	}
 
 	@Inject(method = "setup", at = @At("TAIL"))
-	private void zocular$placeCamera(Level level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
+	private void zocular$placeCamera(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partialTicks, CallbackInfo ci) {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (!isMainCamera()) {
 			return;
@@ -105,7 +105,7 @@ public abstract class CameraMixin {
 		if (side == 0.0F || level == null) {
 			return;
 		}
-		Vec3 from = position();
+		Vec3 from = getPosition();
 		Vec3 offset = new Vec3(left).scale(side * config.shoulderOffset);
 		Vec3 to = from.add(offset);
 		HitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, minecraft.player));

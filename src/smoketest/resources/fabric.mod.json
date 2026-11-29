@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "zocular-smoke",
+	"version": "1.0.0",
+	"name": "Zocular Smoke Test",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"dev.bhored.zocular.smoke.SmokeTest"
+		]
+	},
+	"depends": {
+		"zocular": "*"
+	}
+}

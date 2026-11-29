@@ -1,0 +1,268 @@
+package dev.bhored.zocular.smoke;
+
+import dev.bhored.zocular.Keybinds;
+import dev.bhored.zocular.Zoom;
+import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.FarView;
+import dev.bhored.zocular.config.ZocularConfig;
+import dev.bhored.zocular.gui.HudEditorScreen;
+import dev.bhored.zocular.gui.SettingsScreen;
+import dev.bhored.zocular.hud.Splash;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 1.21.1 has no Fabric client game test API, so this drives a dev client by itself when started with
+ * -Dzocular.smoketest=true: it makes a flat creative world, runs each camera mode, checks the camera and saves
+ * screenshots, then writes zocular-smoke.txt in the run folder and quits.
+ */
+public final class SmokeTest implements ClientModInitializer {
+	private record Step(int delay, String name, Consumer<Minecraft> action) {
+	}
+
+	private final List<Step> steps = new ArrayList<>();
+	private final List<String> results = new ArrayList<>();
+	private int failures;
+	private boolean worldRequested;
+	private int loadedTicks;
+	private int index;
+	private int waitLeft;
+	private boolean finished;
+
+	@Override
+	public void onInitializeClient() {
+		if (!Boolean.getBoolean("zocular.smoketest")) {
+			return;
+		}
+		buildSteps();
+		ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+	}
+
+	private void tick(Minecraft minecraft) {
+		if (finished) {
+			return;
+		}
+		if (!worldRequested) {
+			// A fresh run folder opens on the accessibility onboarding screen, not the title screen.
+			if (minecraft.screen != null && minecraft.level == null && minecraft.getOverlay() == null) {
+				minecraft.options.onboardAccessibility = false;
+				worldRequested = true;
+				createWorld(minecraft);
+			}
+			return;
+		}
+		if (minecraft.level == null || minecraft.player == null || minecraft.screen != null && loadedTicks == 0) {
+			return;
+		}
+		if (loadedTicks++ < 60) {
+			return;
+		}
+		if (waitLeft-- > 0) {
+			return;
+		}
+		if (index >= steps.size()) {
+			finish(minecraft);
+			return;
+		}
+		Step step = steps.get(index++);
+		try {
+			step.action().accept(minecraft);
+		} catch (Throwable t) {
+			fail(step.name() + " threw " + t);
+		}
+		waitLeft = step.delay();
+	}
+
+	private static void createWorld(Minecraft minecraft) {
+		GameRules rules = new GameRules();
+		rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+		rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+		LevelSettings settings = new LevelSettings("zocular-smoke", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules,
+			WorldDataConfiguration.DEFAULT);
+		minecraft.createWorldOpenFlows().createFreshLevel("zocular-smoke", settings, new WorldOptions(20261129L, false, false),
+			registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+			new TitleScreen());
+	}
+
+	private void buildSteps() {
+		step(40, "set up the world", minecraft -> {
+			command(minecraft, "time set 6000");
+			command(minecraft, "weather clear");
+			command(minecraft, "fill ~5 ~ ~5 ~9 ~6 ~9 minecraft:oak_log");
+			command(minecraft, "fill ~-8 ~ ~3 ~-4 ~3 ~7 minecraft:stone_bricks");
+			command(minecraft, "fill ~-14 ~ ~-10 ~-11 ~4 ~-7 minecraft:oak_planks");
+			command(minecraft, "summon minecraft:sheep ~3 ~ ~-4 {NoAI:1b}");
+			command(minecraft, "summon minecraft:cow ~-3 ~ ~-6 {NoAI:1b}");
+			command(minecraft, "tp @p ~ ~ ~ 45 10");
+		});
+		shot("world");
+
+		// Zoom: hold the key, it settles at the starting level and the world FOV narrows.
+		step(20, "hold zoom", minecraft -> hold(Keybinds.ZOOM, true));
+		step(0, "zoom level", minecraft -> {
+			float level = Zoom.magnification();
+			check(Math.abs(level - ZocularConfig.get().zoom.startLevel) < 0.05F, "zoom settles at the starting level, got " + level);
+			float fov = CameraControl.get().renderFov();
+			check(fov < minecraft.options.fov().get() * 0.5F, "the FOV hook narrows the view while zoomed, got " + fov);
+		});
+		shot("zoom");
+		step(25, "release zoom", minecraft -> hold(Keybinds.ZOOM, false));
+		step(0, "zoom eased out", minecraft -> check(!Zoom.isVisible(), "zoom eases back out after letting go"));
+
+		// Far view: in third person the Zoom key pulls the camera back and the fog moves with it.
+		step(15, "third person", minecraft -> {
+			minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+			minecraft.player.setXRot(40.0F);
+		});
+		step(3, "press zoom in third person", minecraft -> {
+			double normal = cameraDistance(minecraft);
+			check(normal < 6.0, "vanilla third person sits close, got " + normal);
+			hold(Keybinds.ZOOM, true);
+		});
+		step(40, "let go of zoom", minecraft -> hold(Keybinds.ZOOM, false));
+		step(0, "far view distance", minecraft -> {
+			double distance = cameraDistance(minecraft);
+			check(FarView.isPulled(), "the far view is on");
+			check(distance > 9.0 && distance < 15.0, "the camera sits at the 12-block pull-back, got " + distance);
+			check(FarView.extraDistance() > 0.0F, "the fog is pushed out with the camera");
+		});
+		shot("far-view");
+		step(3, "press zoom again", minecraft -> hold(Keybinds.ZOOM, true));
+		step(40, "let go", minecraft -> hold(Keybinds.ZOOM, false));
+		step(5, "far view off", minecraft -> {
+			check(!FarView.isPulled(), "pressing Zoom again brings the camera back");
+			check(cameraDistance(minecraft) < 6.0, "the camera is back close, got " + cameraDistance(minecraft));
+			minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+		});
+
+		// Freecam: the camera leaves the player, a click adds a keyframe, and the panel shows.
+		step(15, "freecam on", minecraft -> press(Keybinds.FREECAM));
+		step(10, "add a keyframe", minecraft -> {
+			check(CameraControl.get().mode() == CameraControl.Mode.FREECAM, "freecam is on");
+			KeyMapping.click(KeyBindingHelper.getBoundKeyOf(minecraft.options.keyAttack));
+		});
+		step(0, "keyframe added", minecraft -> check(CameraControl.get().path().size() == 1,
+			"a click adds a keyframe, got " + CameraControl.get().path().size()));
+		shot("freecam");
+		step(15, "freecam off", minecraft -> press(Keybinds.FREECAM));
+		step(0, "freecam gone", minecraft -> {
+			check(CameraControl.get().mode() == CameraControl.Mode.NONE, "freecam is off");
+			check(!minecraft.options.hideGui, "the HUD is back");
+		});
+
+		// Cinematic: the camera leaves the player, the HUD hides and the letterbox shows.
+		step(80, "cinematic on", minecraft -> press(Keybinds.CINEMATIC));
+		step(0, "cinematic running", minecraft -> {
+			check(CameraControl.get().mode() == CameraControl.Mode.CINEMATIC, "the cinematic camera is on");
+			check(minecraft.options.hideGui, "the cinematic camera hides the HUD");
+			check(cameraDistance(minecraft) > 1.0, "the cinematic camera leaves the player, got " + cameraDistance(minecraft));
+		});
+		shot("cinematic");
+		step(100, "cinematic off", minecraft -> press(Keybinds.CINEMATIC));
+		step(0, "cinematic gone", minecraft -> {
+			check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the cinematic camera is off");
+			check(!minecraft.options.hideGui, "the HUD is back after the cinematic camera");
+		});
+
+		// Overhead and League: the title shows, the cursor comes free, and both switch off again.
+		step(6, "overhead on", minecraft -> press(Keybinds.OVERHEAD));
+		step(0, "overhead splash", minecraft -> {
+			check(CameraControl.get().mode() == CameraControl.Mode.OVERHEAD, "the overhead view is on");
+			check(Splash.isShowing(), "the Zocular title shows");
+		});
+		shot("overhead-splash");
+		step(70, "overhead settles", minecraft -> {
+		});
+		step(0, "overhead cursor", minecraft -> {
+			check(!minecraft.mouseHandler.isMouseGrabbed(), "the cursor is free in the overhead view");
+			check(cameraDistance(minecraft) > 5.0, "the overhead camera is above the player, got " + cameraDistance(minecraft));
+		});
+		shot("overhead");
+		step(20, "overhead off", minecraft -> press(Keybinds.OVERHEAD));
+		step(0, "overhead gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the overhead view is off"));
+		step(70, "league on", minecraft -> press(Keybinds.LEAGUE));
+		step(0, "league running", minecraft -> check(CameraControl.get().leagueActive(), "League mode is on"));
+		shot("league");
+		step(20, "league off", minecraft -> press(Keybinds.LEAGUE));
+		step(0, "league gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "League mode is off"));
+
+		// The two Zocular screens.
+		step(15, "settings", minecraft -> minecraft.setScreen(new SettingsScreen(null)));
+		shot("settings");
+		step(15, "hud editor", minecraft -> minecraft.setScreen(new HudEditorScreen(null)));
+		shot("hud-editor");
+		step(5, "close", minecraft -> minecraft.setScreen(null));
+	}
+
+	private void step(int wait, String name, Consumer<Minecraft> action) {
+		steps.add(new Step(wait, name, action));
+	}
+
+	private void shot(String name) {
+		step(2, "screenshot " + name, minecraft -> Screenshot.grab(minecraft.gameDirectory, "smoke-" + name + ".png",
+			minecraft.getMainRenderTarget(), message -> {
+			}));
+	}
+
+	private static void command(Minecraft minecraft, String command) {
+		minecraft.player.connection.sendCommand(command);
+	}
+
+	private static void press(KeyMapping mapping) {
+		KeyMapping.click(KeyBindingHelper.getBoundKeyOf(mapping));
+	}
+
+	// Sets our binding directly: in 1.21.1 a key shared with a vanilla binding (Zoom's C) may only reach that one.
+	private static void hold(KeyMapping mapping, boolean down) {
+		mapping.setDown(down);
+	}
+
+	private static double cameraDistance(Minecraft minecraft) {
+		Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
+		return camera.distanceTo(minecraft.player.getEyePosition());
+	}
+
+	private void check(boolean ok, String what) {
+		results.add((ok ? "PASS " : "FAIL ") + what);
+		if (!ok) {
+			failures++;
+		}
+	}
+
+	private void fail(String what) {
+		results.add("FAIL " + what);
+		failures++;
+	}
+
+	private void finish(Minecraft minecraft) {
+		finished = true;
+		results.add(failures == 0 ? "ALL PASSED" : failures + " FAILED");
+		try {
+			Files.write(minecraft.gameDirectory.toPath().resolve("zocular-smoke.txt"), results);
+		} catch (IOException e) {
+			throw new RuntimeException(e);
+		}
+		results.forEach(line -> System.out.println("[zocular-smoke] " + line));
+		minecraft.stop();
+	}
+}

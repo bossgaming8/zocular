@@ -10,11 +10,10 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /** Lets players drag Zocular's HUD elements to wherever they like. */
 public final class HudEditorScreen extends Screen {
@@ -50,6 +49,8 @@ public final class HudEditorScreen extends Screen {
 
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		// 1.21.1 screens draw their own background from render().
+		renderBackground(graphics, mouseX, mouseY, partialTick);
 		ZocularConfig.Hud hud = ZocularConfig.get().hud;
 		bounds.put(Element.TIMELINE, Overlay.timeline(graphics, 0.4F, new float[] {0.0F, 0.35F, 0.7F, 1.0F}));
 		bounds.put(Element.NOTICE, Overlay.notice(graphics, font, Component.translatable("zocular.notice.keyframe_added", 3), 1.0F));
@@ -106,9 +107,7 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double mouseX = event.x();
-		double mouseY = event.y();
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
 		int[] box = toolbarBox();
 		int buttonY = box[1] + 31;
 		if (inside(mouseX, mouseY, width / 2 - BUTTON_WIDTH - 3, buttonY, BUTTON_WIDTH, 16)) {
@@ -126,9 +125,9 @@ public final class HudEditorScreen extends Screen {
 
 		Element element = elementAt(mouseX, mouseY);
 		if (element == null) {
-			return super.mouseClicked(event, doubleClick);
+			return super.mouseClicked(mouseX, mouseY, button);
 		}
-		if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+		if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
 			HudLayout.reset(element);
 			playClickSound();
 		} else {
@@ -141,15 +140,15 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+	public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
 		if (dragging == null) {
-			return super.mouseDragged(event, dx, dy);
+			return super.mouseDragged(mouseX, mouseY, button, dx, dy);
 		}
 		int[] at = bounds.get(dragging);
 		int boxWidth = at[2];
 		int boxHeight = at[3];
-		int left = (int) event.x() - grabX;
-		int top = (int) event.y() - grabY;
+		int left = (int) mouseX - grabX;
+		int top = (int) mouseY - grabY;
 
 		if (Math.abs(left + boxWidth / 2 - width / 2) < SNAP) {
 			left = (width - boxWidth) / 2;
@@ -162,9 +161,9 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseReleased(MouseButtonEvent event) {
+	public boolean mouseReleased(double mouseX, double mouseY, int button) {
 		dragging = null;
-		return super.mouseReleased(event);
+		return super.mouseReleased(mouseX, mouseY, button);
 	}
 
 	@Override

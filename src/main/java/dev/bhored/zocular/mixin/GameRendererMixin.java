@@ -18,11 +18,11 @@ public abstract class GameRendererMixin {
 
 	// Only the world's FOV (the one the FOV slider sets) is changed; the held item keeps vanilla's fixed lens.
 	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
-	private float zocular$fov(float fov, @Local(argsOnly = true) boolean useFovSetting) {
+	private double zocular$fov(double fov, @Local(argsOnly = true) boolean useFovSetting) {
 		if (!useFovSetting || isPanoramicMode()) {
 			return fov;
 		}
-		float result = CameraControl.get().fov(fov) * Zoom.fovScale();
+		float result = CameraControl.get().fov((float) fov) * Zoom.fovScale();
 		CameraControl.get().setRenderFov(result);
 		return result;
 	}

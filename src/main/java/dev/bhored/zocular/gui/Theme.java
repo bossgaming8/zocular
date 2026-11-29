@@ -2,9 +2,9 @@ package dev.bhored.zocular.gui;
 
 import dev.bhored.zocular.Zocular;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.resources.ResourceLocation;
+import dev.bhored.zocular.util.ARGB;
 
 /**
  * Colors and shared drawing helpers. The blue accent and cool greys are taken from the Zocular logo.
@@ -26,14 +26,14 @@ public final class Theme {
 	public static final int BORDER = 0x22FFFFFF;
 	public static final int HUD_BACKGROUND = 0xC0121417;
 
-	public static final Identifier ROUNDED = Zocular.id("rounded");
-	public static final Identifier ROUNDED_OUTLINE = Zocular.id("rounded_outline");
-	public static final Identifier TOGGLE = Zocular.id("toggle");
-	public static final Identifier KNOB = Zocular.id("knob");
-	public static final Identifier TRACK_SPRITE = Zocular.id("track");
-	public static final Identifier SHADOW = Zocular.id("shadow");
-	public static final Identifier LOGO = Zocular.id("textures/gui/logo.png");
-	public static final Identifier VIGNETTE = Zocular.id("textures/gui/vignette.png");
+	public static final ResourceLocation ROUNDED = Zocular.id("rounded");
+	public static final ResourceLocation ROUNDED_OUTLINE = Zocular.id("rounded_outline");
+	public static final ResourceLocation TOGGLE = Zocular.id("toggle");
+	public static final ResourceLocation KNOB = Zocular.id("knob");
+	public static final ResourceLocation TRACK_SPRITE = Zocular.id("track");
+	public static final ResourceLocation SHADOW = Zocular.id("shadow");
+	public static final ResourceLocation LOGO = Zocular.id("textures/gui/logo.png");
+	public static final ResourceLocation VIGNETTE = Zocular.id("textures/gui/vignette.png");
 	public static final int LOGO_WIDTH = 512;
 	public static final int LOGO_HEIGHT = 112;
 
@@ -41,31 +41,63 @@ public final class Theme {
 	}
 
 	public static void box(GuiGraphics graphics, int x, int y, int width, int height, int color) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ROUNDED, x, y, width, height, color);
+		blitSprite(graphics, ROUNDED, x, y, width, height, color);
 	}
 
 	public static void outline(GuiGraphics graphics, int x, int y, int width, int height, int color) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ROUNDED_OUTLINE, x, y, width, height, color);
+		blitSprite(graphics, ROUNDED_OUTLINE, x, y, width, height, color);
 	}
 
 	public static void shadow(GuiGraphics graphics, int x, int y, int width, int height, float strength) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SHADOW, x - 9, y - 7, width + 18, height + 20, ARGB.white(strength));
+		blitSprite(graphics, SHADOW, x - 9, y - 7, width + 18, height + 20, ARGB.white(strength));
 	}
 
-	public static void sprite(GuiGraphics graphics, Identifier sprite, int x, int y, int width, int height, int color) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height, color);
+	public static void sprite(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height, int color) {
+		blitSprite(graphics, sprite, x, y, width, height, color);
 	}
 
 	public static void logo(GuiGraphics graphics, int x, int y, int width, float alpha) {
 		int height = Math.round(width * (float) LOGO_HEIGHT / LOGO_WIDTH);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0.0F, 0.0F, width, height, LOGO_WIDTH, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT, ARGB.white(alpha));
+		blit(graphics, LOGO, x, y, 0.0F, 0.0F, width, height, LOGO_WIDTH, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT, ARGB.white(alpha));
 	}
 
 	/** Just the "Z" from the logo, for tight spaces. */
 	public static void logoMark(GuiGraphics graphics, int x, int y, int height) {
 		int sourceWidth = 84;
 		int width = Math.round(height * (float) sourceWidth / LOGO_HEIGHT);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0.0F, 0.0F, width, height, sourceWidth, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT);
+		blit(graphics, LOGO, x, y, 0.0F, 0.0F, width, height, sourceWidth, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT, 0xFFFFFFFF);
+	}
+
+	/** A GUI sprite tinted with an ARGB colour; 1.21.1 tints through the shader colour. */
+	public static void blitSprite(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height, int color) {
+		if (ARGB.alpha(color) <= 4 || width <= 0 || height <= 0) {
+			return;
+		}
+		tint(graphics, color);
+		graphics.blitSprite(sprite, x, y, width, height);
+		untint(graphics);
+	}
+
+	/** A region of a texture drawn at a size, tinted with an ARGB colour. */
+	public static void blit(GuiGraphics graphics, ResourceLocation texture, int x, int y, float u, float v, int width, int height,
+			int sourceWidth, int sourceHeight, int textureWidth, int textureHeight, int color) {
+		if (ARGB.alpha(color) <= 4 || width <= 0 || height <= 0) {
+			return;
+		}
+		tint(graphics, color);
+		graphics.blit(texture, x, y, width, height, u, v, sourceWidth, sourceHeight, textureWidth, textureHeight);
+		untint(graphics);
+	}
+
+	private static void tint(GuiGraphics graphics, int color) {
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		graphics.setColor(ARGB.red(color) / 255.0F, ARGB.green(color) / 255.0F, ARGB.blue(color) / 255.0F, ARGB.alpha(color) / 255.0F);
+	}
+
+	private static void untint(GuiGraphics graphics) {
+		graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+		RenderSystem.disableBlend();
 	}
 
 	public static int fade(int color, float alpha) {

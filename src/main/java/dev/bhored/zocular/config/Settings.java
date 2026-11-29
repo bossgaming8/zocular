@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Everything the settings screen shows, grouped into pages. The order here is the order on screen.
@@ -75,7 +75,7 @@ public final class Settings {
 		}
 	}
 
-	public record Page(String id, Identifier icon, List<Entry> entries) {
+	public record Page(String id, ResourceLocation icon, List<Entry> entries) {
 		public Component title() {
 			return Component.translatable("zocular.page." + id);
 		}

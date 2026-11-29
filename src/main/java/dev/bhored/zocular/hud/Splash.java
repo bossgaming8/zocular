@@ -1,23 +1,23 @@
 package dev.bhored.zocular.hud;
 
 import dev.bhored.zocular.Zocular;
+import dev.bhored.zocular.gui.Theme;
 import dev.bhored.zocular.util.Motion;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.ARGB;
+import net.minecraft.resources.ResourceLocation;
+import dev.bhored.zocular.util.ARGB;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Util;
-import org.jspecify.annotations.Nullable;
+import net.minecraft.Util;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A short title card: the Zocular title pops in at the top of the screen with a line of text under it, holds, then
  * fades. Used when the overhead view switches on.
  */
 public final class Splash {
-	public static final Identifier TITLE = Zocular.id("textures/gui/title.png");
+	public static final ResourceLocation TITLE = Zocular.id("textures/gui/title.png");
 	private static final int TITLE_WIDTH = 1024;
 	private static final int TITLE_HEIGHT = 224;
 	private static final float POP_IN = 0.28F;
@@ -73,17 +73,17 @@ public final class Splash {
 		float centreX = screenWidth / 2.0F;
 		float top = graphics.guiHeight() * 0.11F;
 
-		graphics.pose().pushMatrix();
-		graphics.pose().translate(centreX, top + height / 2.0F);
-		graphics.pose().scale(scale * width / TITLE_WIDTH, scale * width / TITLE_WIDTH);
+		graphics.pose().pushPose();
+		graphics.pose().translate(centreX, top + height / 2.0F, 0.0F);
+		graphics.pose().scale(scale * width / TITLE_WIDTH, scale * width / TITLE_WIDTH, 1.0F);
 		int x = -TITLE_WIDTH / 2;
 		int y = -TITLE_HEIGHT / 2;
 		// A hard drop shadow, the title's own shape in black, so it reads on snow and sky as well as grass.
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TITLE, x + 10, y + 16, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
+		Theme.blit(graphics, TITLE, x + 10, y + 16, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
 			TITLE_WIDTH, TITLE_HEIGHT, TITLE_WIDTH, TITLE_HEIGHT, ARGB.color(Math.round(alpha * 110), 0, 0, 0));
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TITLE, x, y, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
+		Theme.blit(graphics, TITLE, x, y, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
 			TITLE_WIDTH, TITLE_HEIGHT, TITLE_WIDTH, TITLE_HEIGHT, ARGB.white(alpha));
-		graphics.pose().popMatrix();
+		graphics.pose().popPose();
 
 		// Text with almost no alpha is drawn fully opaque by the font renderer, so skip it at the very end.
 		if (alpha < 0.05F) {
@@ -91,11 +91,11 @@ public final class Splash {
 		}
 		float textTop = top + height + 8.0F;
 		if (heading != null) {
-			graphics.pose().pushMatrix();
-			graphics.pose().translate(centreX, textTop);
-			graphics.pose().scale(2.0F, 2.0F);
+			graphics.pose().pushPose();
+			graphics.pose().translate(centreX, textTop, 0.0F);
+			graphics.pose().scale(2.0F, 2.0F, 1.0F);
 			graphics.drawCenteredString(font, heading, 0, 0, ARGB.white(alpha));
-			graphics.pose().popMatrix();
+			graphics.pose().popPose();
 		}
 		if (hint != null) {
 			graphics.drawCenteredString(font, hint, Math.round(centreX), Math.round(textTop + 22.0F), ARGB.color(Math.round(alpha * 255), 200, 200, 200));

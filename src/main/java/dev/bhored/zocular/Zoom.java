@@ -83,7 +83,7 @@ public final class Zoom {
 		toggled = false;
 		// Hold mode only cares whether the key is down; this drops queued presses.
 		Keys.pressed(Keybinds.ZOOM);
-		return Keybinds.ZOOM.isDown();
+		return Keys.down(Keybinds.ZOOM);
 	}
 
 	/** Scroll handling; returns true when the scroll was used for zooming. */

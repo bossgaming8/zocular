@@ -61,7 +61,7 @@ In freecam, **Attack** adds a keyframe, **Use** plays or stops the path, **Pick 
 
 ## Requirements
 
-- Minecraft **26.3** (Fabric Loader 0.19.5+) or **1.21.11** (Fabric Loader 0.17+)
+- Minecraft **26.3** (Fabric Loader 0.19.5+), **1.21.11** (Fabric Loader 0.17+) or **1.21.1** (Fabric Loader 0.16+)
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
 
