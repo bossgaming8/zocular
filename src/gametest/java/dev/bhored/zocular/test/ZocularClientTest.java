@@ -21,6 +21,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -62,6 +63,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 			cinematic(context, input);
 			shoulder(context, input);
 			overhead(context, input, world);
+			rpg(context, input, world);
 			league(context, input, world);
 			hudEditor(context, input);
 			settingsPages(context, "ingame");
@@ -333,6 +335,64 @@ public final class ZocularClientTest implements FabricClientGameTest {
 	}
 
 	/**
+	 * The RPG view: the camera stays north-up behind and above the player, a roof doesn't pull it in, the movement
+	 * keys walk across the screen and the player turns to face the way they walk.
+	 */
+	private static void rpg(ClientGameTestContext context, TestInput input, TestSingleplayerContext world) {
+		world.getServer().runCommand("tp @p 0.5 -60 20.5 90 0");
+		context.waitTicks(10);
+
+		input.pressKey(Keybinds.RPG);
+		context.waitTicks(16);
+		check(CameraControl.get().rpgActive(), "the RPG view should be on");
+		check(Splash.isShowing(), "the Zocular title should show when the RPG view switches on");
+		check(context.computeOnClient(minecraft -> minecraft.mouseHandler.isMouseGrabbed()), "the RPG view should keep the mouse captured");
+		context.waitTicks(40);
+
+		Vec3 eye = context.computeOnClient(minecraft -> minecraft.player.getEyePosition());
+		Vec3 camera = context.computeOnClient(minecraft -> minecraft.gameRenderer.getMainCamera().position());
+		check(camera.z > eye.z + 5.0, "the camera should sit south of the player and look north, camera z " + camera.z + " eye z " + eye.z);
+		check(Math.abs(camera.x - eye.x) < 0.5, "north should be straight up the screen, camera x " + camera.x + " eye x " + eye.x);
+		double distance = camera.distanceTo(eye);
+		check(distance > 12.0 && distance < 18.0, "the RPG camera should sit about 16 blocks away, got " + distance);
+		context.takeScreenshot("rpg");
+
+		world.getServer().runCommand("fill -3 -57 17 3 -57 23 minecraft:oak_planks");
+		context.waitTicks(10);
+		double roofed = context.computeOnClient(minecraft -> minecraft.gameRenderer.getMainCamera().position().distanceTo(minecraft.player.getEyePosition()));
+		check(roofed > 12.0, "a roof over the player must not pull the RPG camera in, got " + roofed);
+		world.getServer().runCommand("fill -3 -57 17 3 -57 23 minecraft:air");
+		context.waitTicks(5);
+
+		Vec3 before = context.computeOnClient(minecraft -> minecraft.player.position());
+		input.holdKeyFor(options -> options.keyRight, 15);
+		Vec3 right = context.computeOnClient(minecraft -> minecraft.player.position()).subtract(before);
+		float facingRight = context.computeOnClient(minecraft -> minecraft.player.getYRot());
+		check(right.x > 1.0 && Math.abs(right.z) < 0.3, "D should walk right on the screen (east), moved " + right);
+		check(Math.abs(Mth.wrapDegrees(facingRight + 90.0F)) < 10.0F, "walking right should face east, yaw " + facingRight);
+		context.takeScreenshot("rpg-walked-right");
+
+		before = context.computeOnClient(minecraft -> minecraft.player.position());
+		input.holdKeyFor(options -> options.keyUp, 15);
+		Vec3 up = context.computeOnClient(minecraft -> minecraft.player.position()).subtract(before);
+		float facingUp = context.computeOnClient(minecraft -> minecraft.player.getYRot());
+		check(up.z < -1.0 && Math.abs(up.x) < 0.3, "W should walk up the screen (north), moved " + up);
+		check(Math.abs(Mth.wrapDegrees(facingUp - 180.0F)) < 10.0F, "walking up should face north, yaw " + facingUp);
+
+		input.pressKey(Keybinds.ROLL_RIGHT);
+		context.waitTicks(40);
+		float turned = CameraControl.get().overhead().yaw();
+		check(Math.abs(Mth.wrapDegrees(turned - 270.0F)) < 3.0F, "] should turn the RPG camera a quarter, yaw " + turned);
+		input.pressKey(Keybinds.ROLL_LEFT);
+		context.waitTicks(40);
+
+		input.pressKey(Keybinds.RPG);
+		context.waitTicks(3);
+		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view should be off");
+		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
+	}
+
+	/**
 	 * League mode: right-click walks there, Shift + right-click builds, the Free camera pans at the screen edge and
 	 * comes back on middle-click, and Auto-turn swings round behind the way you walk.
 	 */
@@ -507,6 +567,8 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		int freecam = context.computeOnClient(minecraft -> KeyBindingHelper.getBoundKeyOf(Keybinds.FREECAM).getValue());
 		check(zoom == InputConstants.KEY_C, "zoom should be bound to C, got " + zoom);
 		check(freecam == InputConstants.KEY_F4, "freecam should be bound to F4, got " + freecam);
+		int rpg = context.computeOnClient(minecraft -> KeyBindingHelper.getBoundKeyOf(Keybinds.RPG).getValue());
+		check(rpg == InputConstants.KEY_0, "the RPG view should be bound to 0, got " + rpg);
 	}
 
 	private static void check(boolean condition, String message) {

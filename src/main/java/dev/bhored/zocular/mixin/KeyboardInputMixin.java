@@ -24,6 +24,19 @@ public abstract class KeyboardInputMixin extends ClientInput {
 			moveVector = Vec2.ZERO;
 		} else if (control.mode() == CameraControl.Mode.OVERHEAD && Minecraft.getInstance().player != null) {
 			LocalPlayer player = Minecraft.getInstance().player;
+			if (control.rpgActive()) {
+				// Face the way the keys point on screen, then just walk forwards.
+				float heading = control.rpgHeading(moveVector.x, moveVector.y);
+				if (!Float.isNaN(heading)) {
+					float yaw = player.getYRot() + Mth.wrapDegrees(heading - player.getYRot());
+					player.setYRot(yaw);
+					player.setYHeadRot(yaw);
+					Input keys = keyPresses;
+					moveVector = new Vec2(0.0F, Math.min(1.0F, moveVector.length()));
+					keyPresses = new Input(true, false, false, false, keys.jump(), keys.shift(), keys.sprint());
+				}
+				return;
+			}
 			if (control.leagueActive()) {
 				// Shift is the build modifier in League mode, so it doesn't crouch.
 				Input keys = keyPresses;
