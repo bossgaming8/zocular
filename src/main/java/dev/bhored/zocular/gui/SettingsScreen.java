@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -149,16 +149,16 @@ public final class SettingsScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (minecraft.level == null) {
-			extractPanorama(graphics, partialTick);
+			renderPanorama(graphics, partialTick);
 		}
-		extractBlurredBackground(graphics);
+		renderBlurredBackground(graphics);
 		graphics.fillGradient(0, 0, width, height, 0x7A08070A, 0xB008070A);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		long now = System.currentTimeMillis();
 		float dt = lastFrame == 0L ? 0.0F : Math.min((now - lastFrame) / 1000.0F, 0.1F);
 		lastFrame = now;
@@ -178,7 +178,7 @@ public final class SettingsScreen extends Screen {
 		drawFooter(graphics, mouseX, mouseY);
 	}
 
-	private void drawSidebar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+	private void drawSidebar(GuiGraphics graphics, int mouseX, int mouseY) {
 		Theme.box(graphics, panelX + 3, panelY + 3, sidebarWidth - 3, panelHeight - 6, Theme.SIDEBAR);
 
 		int itemY = panelY + 12;
@@ -206,7 +206,7 @@ public final class SettingsScreen extends Screen {
 			int iconColor = selected ? Theme.ACCENT : hover ? Theme.TEXT : Theme.TEXT_MUTED;
 			Theme.sprite(graphics, entry.icon(), x + (compact ? 6 : 8), itemY + 4, 12, 12, iconColor);
 			if (!compact) {
-				graphics.text(font, entry.title(), x + 26, itemY + 6, selected || hover ? Theme.TEXT : Theme.TEXT_MUTED, false);
+				graphics.drawString(font, entry.title(), x + 26, itemY + 6, selected || hover ? Theme.TEXT : Theme.TEXT_MUTED, false);
 			} else if (hover) {
 				graphics.setTooltipForNextFrame(font, entry.title(), mouseX, mouseY);
 			}
@@ -215,7 +215,7 @@ public final class SettingsScreen extends Screen {
 
 		int[] caption = footerRow(3);
 		if (caption != null) {
-			graphics.text(font, Component.translatable("zocular.link.server"), caption[0], caption[1] + 2, Theme.TEXT_FAINT, false);
+			graphics.drawString(font, Component.translatable("zocular.link.server"), caption[0], caption[1] + 2, Theme.TEXT_FAINT, false);
 		}
 		int[] site = footerRow(2);
 		if (site != null) {
@@ -223,7 +223,7 @@ public final class SettingsScreen extends Screen {
 			boolean hover = inside(mouseX, mouseY, site[0], site[1], 14 + font.width(label), 12);
 			int color = hover ? Theme.ACCENT_BRIGHT : Theme.ACCENT;
 			Theme.sprite(graphics, WEBSITE.icon(), site[0], site[1] + 1, 9, 9, color);
-			graphics.text(font, label, site[0] + 13, site[1] + 2, color, false);
+			graphics.drawString(font, label, site[0] + 13, site[1] + 2, color, false);
 			if (hover) {
 				graphics.fill(site[0] + 13, site[1] + 11, site[0] + 13 + font.width(label), site[1] + 12, color);
 			}
@@ -243,12 +243,12 @@ public final class SettingsScreen extends Screen {
 		}
 	}
 
-	private void drawHeader(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+	private void drawHeader(GuiGraphics graphics, int mouseX, int mouseY) {
 		Settings.Page current = Settings.PAGES.get(page);
-		graphics.text(font, current.title(), contentX, panelY + 12, Theme.TEXT, true);
+		graphics.drawString(font, current.title(), contentX, panelY + 12, Theme.TEXT, true);
 		String version = "v" + Zocular.version();
-		graphics.text(font, version, closeX() - 8 - font.width(version), panelY + 12, Theme.TEXT_FAINT, false);
-		graphics.text(font, trim(current.subtitle(), contentWidth), contentX, panelY + 25, Theme.TEXT_MUTED, false);
+		graphics.drawString(font, version, closeX() - 8 - font.width(version), panelY + 12, Theme.TEXT_FAINT, false);
+		graphics.drawString(font, trim(current.subtitle(), contentWidth), contentX, panelY + 25, Theme.TEXT_MUTED, false);
 
 		boolean hover = inside(mouseX, mouseY, closeX(), panelY + 8, 14, 14);
 		if (hover) {
@@ -280,7 +280,7 @@ public final class SettingsScreen extends Screen {
 		return panelX + panelWidth - 22;
 	}
 
-	private void drawList(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float dt) {
+	private void drawList(GuiGraphics graphics, int mouseX, int mouseY, float dt) {
 		float appear = Motion.easeOut(Math.min(1.0F, (System.currentTimeMillis() - pageShownAt) / 180.0F));
 		int offset = Math.round((1.0F - appear) * 6.0F);
 		boolean mouseInList = mouseY >= listTop && mouseY < listBottom && mouseX >= contentX && mouseX < contentX + contentWidth;
@@ -316,7 +316,7 @@ public final class SettingsScreen extends Screen {
 		return contentWidth - (maxScroll() > 0 ? 8 : 0);
 	}
 
-	private void drawDescription(GuiGraphicsExtractor graphics) {
+	private void drawDescription(GuiGraphics graphics) {
 		int y = listBottom + 5;
 		graphics.fill(contentX, y - 3, contentX + contentWidth, y - 2, Theme.BORDER);
 		Component text;
@@ -331,20 +331,20 @@ public final class SettingsScreen extends Screen {
 		}
 		List<FormattedCharSequence> lines = font.split(text, contentWidth);
 		for (int i = 0; i < Math.min(2, lines.size()); i++) {
-			graphics.text(font, lines.get(i), contentX, y + 2 + i * 10, color, false);
+			graphics.drawString(font, lines.get(i), contentX, y + 2 + i * 10, color, false);
 		}
 	}
 
-	private void drawFooter(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+	private void drawFooter(GuiGraphics graphics, int mouseX, int mouseY) {
 		int y = panelY + panelHeight - 26;
 		boolean resetHover = inside(mouseX, mouseY, contentX, y, FOOTER_BUTTON_WIDTH, 18);
 		Theme.box(graphics, contentX, y, FOOTER_BUTTON_WIDTH, 18, resetHover ? Theme.SURFACE_ACTIVE : Theme.SURFACE);
-		graphics.centeredText(font, Component.translatable("zocular.settings.reset_page"), contentX + FOOTER_BUTTON_WIDTH / 2, y + 5, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
+		graphics.drawCenteredString(font, Component.translatable("zocular.settings.reset_page"), contentX + FOOTER_BUTTON_WIDTH / 2, y + 5, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
 
 		int doneX = contentX + contentWidth - FOOTER_BUTTON_WIDTH;
 		boolean doneHover = inside(mouseX, mouseY, doneX, y, FOOTER_BUTTON_WIDTH, 18);
 		Theme.box(graphics, doneX, y, FOOTER_BUTTON_WIDTH, 18, doneHover ? Theme.ACCENT_BRIGHT : Theme.ACCENT);
-		graphics.centeredText(font, Component.translatable("gui.done"), doneX + FOOTER_BUTTON_WIDTH / 2, y + 5, Theme.ON_ACCENT);
+		graphics.drawCenteredString(font, Component.translatable("gui.done"), doneX + FOOTER_BUTTON_WIDTH / 2, y + 5, Theme.ON_ACCENT);
 	}
 
 	@Override
@@ -475,7 +475,7 @@ public final class SettingsScreen extends Screen {
 	public void onClose() {
 		ZocularConfig.save();
 		minecraft.options.save();
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	private void playClickSound() {
@@ -511,13 +511,13 @@ public final class SettingsScreen extends Screen {
 			return null;
 		}
 
-		abstract void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt);
+		abstract void draw(GuiGraphics graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt);
 
 		boolean click(double mouseX, double mouseY, int x, int y, int width, int button) {
 			return false;
 		}
 
-		void background(GuiGraphicsExtractor graphics, int x, int y, int width, float alpha) {
+		void background(GuiGraphics graphics, int x, int y, int width, float alpha) {
 			if (hover > 0.01F) {
 				Theme.box(graphics, x, y + 1, width, height() - 2, Theme.fade(Theme.SURFACE_HOVER, hover * alpha));
 			}
@@ -544,10 +544,10 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
+		void draw(GuiGraphics graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
 			int textY = y + height() - 12;
 			String label = text.getString().toUpperCase(Locale.ROOT);
-			graphics.text(font, label, x + 2, textY, Theme.fade(Theme.ACCENT, alpha), false);
+			graphics.drawString(font, label, x + 2, textY, Theme.fade(Theme.ACCENT, alpha), false);
 			int lineX = x + font.width(label) + 8;
 			graphics.fill(lineX, textY + 4, x + width, textY + 5, Theme.fade(Theme.BORDER, alpha));
 		}
@@ -571,12 +571,12 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
+		void draw(GuiGraphics graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
 			Theme.box(graphics, x, y + 4, width, height() - 6, Theme.fade(Theme.SURFACE, alpha));
 			graphics.fill(x, y + 7, x + 2, y + height() - 5, Theme.fade(Theme.ACCENT, alpha));
 			int lineY = y + 9;
 			for (FormattedCharSequence line : lines) {
-				graphics.text(font, line, x + 10, lineY, Theme.fade(Theme.TEXT_MUTED, alpha), false);
+				graphics.drawString(font, line, x + 10, lineY, Theme.fade(Theme.TEXT_MUTED, alpha), false);
 				lineY += 10;
 			}
 		}
@@ -604,12 +604,12 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
+		void draw(GuiGraphics graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
 			background(graphics, x, y, width, alpha);
 			if (!setting.isDefault()) {
 				graphics.fill(x + 3, y + 10, x + 5, y + 14, Theme.fade(Theme.ACCENT, alpha));
 			}
-			graphics.text(font, setting.name(), x + 9, y + 8, Theme.fade(Theme.TEXT, alpha), false);
+			graphics.drawString(font, setting.name(), x + 9, y + 8, Theme.fade(Theme.TEXT, alpha), false);
 
 			if (!setting.isDefault() && hover > 0.5F) {
 				int resetX = controlX(x, width) - 17;
@@ -620,7 +620,7 @@ public final class SettingsScreen extends Screen {
 			drawControl(graphics, controlX(x, width), y, mouseX, mouseY, alpha, dt);
 		}
 
-		abstract void drawControl(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt);
+		abstract void drawControl(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt);
 
 		@Override
 		boolean click(double mouseX, double mouseY, int x, int y, int width, int button) {
@@ -645,7 +645,7 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void drawControl(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt) {
+		void drawControl(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt) {
 			float target = setting.get() ? 1.0F : 0.0F;
 			knob += (target - knob) * (float) Motion.follow(0.035, dt);
 			int trackX = x + CONTROL_WIDTH - 20;
@@ -660,7 +660,7 @@ public final class SettingsScreen extends Screen {
 				// A feature with a key shows it, e.g. "On · C", instead of a bare "On".
 				state = Component.empty().append(state).append(" · ").append(key);
 			}
-			graphics.text(font, state, trackX - 6 - font.width(state), y + 8, Theme.fade(setting.get() ? Theme.TEXT : Theme.TEXT_FAINT, alpha), false);
+			graphics.drawString(font, state, trackX - 6 - font.width(state), y + 8, Theme.fade(setting.get() ? Theme.TEXT : Theme.TEXT_FAINT, alpha), false);
 		}
 
 		@Override
@@ -683,7 +683,7 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void drawControl(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt) {
+		void drawControl(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt) {
 			int trackX = trackX(x);
 			int trackY = y + 10;
 			float progress = setting.progress();
@@ -698,7 +698,7 @@ public final class SettingsScreen extends Screen {
 			Theme.sprite(graphics, Theme.KNOB, knobX, trackY - 2, 8, 8, Theme.fade(active ? Theme.ACCENT_BRIGHT : Theme.TEXT, alpha));
 
 			Component value = setting.display();
-			graphics.text(font, value, trackX - 6 - font.width(value), y + 8, Theme.fade(active ? Theme.ACCENT : Theme.TEXT_MUTED, alpha), false);
+			graphics.drawString(font, value, trackX - 6 - font.width(value), y + 8, Theme.fade(active ? Theme.ACCENT : Theme.TEXT_MUTED, alpha), false);
 		}
 
 		@Override
@@ -724,13 +724,13 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void drawControl(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt) {
+		void drawControl(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float alpha, float dt) {
 			boolean hover = inside(mouseX, mouseY, x, y + 4, CONTROL_WIDTH, 16);
 			Theme.box(graphics, x, y + 4, CONTROL_WIDTH, 16, Theme.fade(hover ? Theme.SURFACE_ACTIVE : Theme.SURFACE, alpha));
 			int arrowColor = Theme.fade(hover ? Theme.ACCENT : Theme.TEXT_FAINT, alpha);
-			graphics.text(font, "‹", x + 6, y + 8, arrowColor, false);
-			graphics.text(font, "›", x + CONTROL_WIDTH - 9, y + 8, arrowColor, false);
-			graphics.centeredText(font, setting.display(), x + CONTROL_WIDTH / 2, y + 8, Theme.fade(Theme.TEXT, alpha));
+			graphics.drawString(font, "‹", x + 6, y + 8, arrowColor, false);
+			graphics.drawString(font, "›", x + CONTROL_WIDTH - 9, y + 8, arrowColor, false);
+			graphics.drawCenteredString(font, setting.display(), x + CONTROL_WIDTH / 2, y + 8, Theme.fade(Theme.TEXT, alpha));
 		}
 
 		@Override
@@ -761,19 +761,19 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
+		void draw(GuiGraphics graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
 			background(graphics, x, y, width, alpha);
-			graphics.text(font, action.name(), x + 9, y + 8, Theme.fade(Theme.TEXT, alpha), false);
+			graphics.drawString(font, action.name(), x + 9, y + 8, Theme.fade(Theme.TEXT, alpha), false);
 			int buttonX = x + width - CONTROL_WIDTH - 6;
 			boolean hoverButton = inside(mouseX, mouseY, buttonX, y + 4, CONTROL_WIDTH, 16);
 			Theme.box(graphics, buttonX, y + 4, CONTROL_WIDTH, 16, Theme.fade(hoverButton ? Theme.ACCENT_BRIGHT : Theme.ACCENT, alpha));
-			graphics.centeredText(font, Component.translatable("zocular.settings.open"), buttonX + CONTROL_WIDTH / 2, y + 8, Theme.fade(Theme.ON_ACCENT, alpha));
+			graphics.drawCenteredString(font, Component.translatable("zocular.settings.open"), buttonX + CONTROL_WIDTH / 2, y + 8, Theme.fade(Theme.ON_ACCENT, alpha));
 		}
 
 		@Override
 		boolean click(double mouseX, double mouseY, int x, int y, int width, int button) {
 			playClickSound();
-			minecraft.gui.setScreen(action.screen().apply(SettingsScreen.this));
+			minecraft.setScreen(action.screen().apply(SettingsScreen.this));
 			return true;
 		}
 	}
@@ -796,12 +796,12 @@ public final class SettingsScreen extends Screen {
 		}
 
 		@Override
-		void draw(GuiGraphicsExtractor graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
+		void draw(GuiGraphics graphics, int x, int y, int width, int mouseX, int mouseY, float alpha, float dt) {
 			background(graphics, x, y, width, alpha);
 			if (!mapping.isDefault()) {
 				graphics.fill(x + 3, y + 10, x + 5, y + 14, Theme.fade(Theme.ACCENT, alpha));
 			}
-			graphics.text(font, Component.translatable(mapping.getName()), x + 9, y + 8, Theme.fade(Theme.TEXT, alpha), false);
+			graphics.drawString(font, Component.translatable(mapping.getName()), x + 9, y + 8, Theme.fade(Theme.TEXT, alpha), false);
 
 			int controlX = x + width - CONTROL_WIDTH - 6;
 			boolean isListening = listening == this;
@@ -824,7 +824,7 @@ public final class SettingsScreen extends Screen {
 				label = mapping.getTranslatedKeyMessage();
 				color = conflicts() ? Theme.WARNING : Theme.TEXT;
 			}
-			graphics.centeredText(font, label, controlX + CONTROL_WIDTH / 2, y + 8, Theme.fade(color, alpha));
+			graphics.drawCenteredString(font, label, controlX + CONTROL_WIDTH / 2, y + 8, Theme.fade(color, alpha));
 
 			if (!mapping.isDefault() && hover > 0.5F) {
 				int resetX = controlX - 17;

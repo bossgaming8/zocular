@@ -54,7 +54,7 @@ public abstract class MinecraftMixin {
 		}
 	}
 
-	@Inject(method = "pickBlockOrEntity", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "pickBlock", at = @At("HEAD"), cancellable = true)
 	private void zocular$blockPick(CallbackInfo ci) {
 		CameraControl control = CameraControl.get();
 		if (control.blocksInteraction()) {

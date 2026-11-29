@@ -1,15 +1,32 @@
 package dev.bhored.zocular.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
+	@Shadow
+	public abstract boolean isPanoramicMode();
+
+	// Only the world's FOV (the one the FOV slider sets) is changed; the held item keeps vanilla's fixed lens.
+	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
+	private float zocular$fov(float fov, @Local(argsOnly = true) boolean useFovSetting) {
+		if (!useFovSetting || isPanoramicMode()) {
+			return fov;
+		}
+		float result = CameraControl.get().fov(fov) * Zoom.fovScale();
+		CameraControl.get().setRenderFov(result);
+		return result;
+	}
+
 	@Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
 	private void zocular$hideHand(CallbackInfo ci) {
 		if (Zoom.hidesHand()) {

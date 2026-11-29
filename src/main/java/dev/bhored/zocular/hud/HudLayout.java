@@ -113,7 +113,7 @@ public final class HudLayout {
 	/** Left edge and bottom of the area vanilla uses for effect icons in the top right, or the right edge and 0. */
 	private static int[] effectArea(int screenWidth) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.player == null || minecraft.gui.hud.isHidden()) {
+		if (minecraft.player == null || minecraft.options.hideGui) {
 			return new int[] {screenWidth, 0};
 		}
 		int beneficial = 0;

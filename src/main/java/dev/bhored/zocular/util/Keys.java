@@ -3,7 +3,7 @@ package dev.bhored.zocular.util;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.IdentityHashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 
 public final class Keys {
@@ -32,9 +32,9 @@ public final class Keys {
 	 * toggle-crouch options, which matters when those keys steer the free camera instead of the player.
 	 */
 	public static boolean isHeld(KeyMapping mapping) {
-		InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(mapping);
-		if (key.getType() == InputConstants.Type.KEYBOARD) {
-			return key.getValue() > 0 && InputConstants.isKeyDown(key.getValue());
+		InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(mapping);
+		if (key.getType() == InputConstants.Type.KEYSYM) {
+			return key.getValue() > 0 && InputConstants.isKeyDown(net.minecraft.client.Minecraft.getInstance().getWindow(), key.getValue());
 		}
 		return mapping.isDown();
 	}

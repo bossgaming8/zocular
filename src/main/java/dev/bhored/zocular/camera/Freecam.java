@@ -37,7 +37,7 @@ public final class Freecam {
 		ZocularConfig.Freecam config = ZocularConfig.get().freecam;
 		Vec3 target = Vec3.ZERO;
 
-		if (minecraft.gui.screen() == null) {
+		if (minecraft.screen == null) {
 			Options options = minecraft.options;
 			float forward = axis(options.keyUp, options.keyDown);
 			float strafe = axis(options.keyLeft, options.keyRight);
@@ -53,7 +53,7 @@ public final class Freecam {
 		Vec3 step = velocity.scale(dt);
 		if (!config.noclip && minecraft.level != null && step.lengthSqr() > 0.0) {
 			AABB box = AABB.ofSize(position, SIZE, SIZE, SIZE);
-			step = Entity.collideBoundingBox(CollisionContext.empty(), step, box, minecraft.level, List.of());
+			step = Entity.collideBoundingBox(null, step, box, minecraft.level, List.of());
 		}
 		position = position.add(step);
 	}

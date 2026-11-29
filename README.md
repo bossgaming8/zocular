@@ -22,7 +22,7 @@ All of it is configured from one settings screen: open it from Mod Menu, type `/
 
 ## Requirements
 
-- Minecraft 26.3 with Fabric Loader 0.19.5 or newer
+- Minecraft 1.21.11 with Fabric Loader 0.17.0 or newer (this branch; `main` is the 26.3 build)
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Mod Menu](https://modrinth.com/mod/modmenu) is optional
 

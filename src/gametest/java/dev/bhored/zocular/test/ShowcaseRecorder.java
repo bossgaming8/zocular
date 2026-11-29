@@ -143,7 +143,7 @@ public final class ShowcaseRecorder implements FabricClientGameTest {
 			}
 			context.takeScreenshot(TestScreenshotOptions.of("frame-%04d-t%05d".formatted(frame++, tick))
 				.disableCounterPrefix()
-				.withDeltaTicks(0.0F)
+				.withTickDelta(0.0F)
 				.withSize(1280, 720)
 				.withDestinationDir(Path.of("screenshots", "clip")));
 		}

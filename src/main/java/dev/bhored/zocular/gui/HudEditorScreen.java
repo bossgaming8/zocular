@@ -8,7 +8,7 @@ import dev.bhored.zocular.hud.HudLayout.Element;
 import dev.bhored.zocular.hud.Overlay;
 import java.util.EnumMap;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -39,9 +39,9 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		if (minecraft.level == null) {
-			extractPanorama(graphics, partialTick);
+			renderPanorama(graphics, partialTick);
 		}
 		graphics.fill(0, 0, width, height, 0x40000000);
 		graphics.fill(width / 2, 0, width / 2 + 1, height, 0x18FFFFFF);
@@ -49,7 +49,7 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		ZocularConfig.Hud hud = ZocularConfig.get().hud;
 		bounds.put(Element.TIMELINE, Overlay.timeline(graphics, 0.4F, new float[] {0.0F, 0.35F, 0.7F, 1.0F}));
 		bounds.put(Element.NOTICE, Overlay.notice(graphics, font, Component.translatable("zocular.notice.keyframe_added", 3), 1.0F));
@@ -71,7 +71,7 @@ public final class HudEditorScreen extends Screen {
 		toolbar(graphics, mouseX, mouseY);
 	}
 
-	private void label(GuiGraphicsExtractor graphics, Element element, int[] box, boolean disabled) {
+	private void label(GuiGraphics graphics, Element element, int[] box, boolean disabled) {
 		Component name = disabled
 			? Component.translatable("zocular.hud_editor.hidden", element.label())
 			: element.label();
@@ -79,15 +79,15 @@ public final class HudEditorScreen extends Screen {
 		int x = Math.min(Math.max(2, box[0] - 3), this.width - width - 2);
 		int y = box[1] - 18 >= 2 ? box[1] - 18 : box[1] + box[3] + 5;
 		Theme.box(graphics, x, y, width, 13, Theme.ACCENT);
-		graphics.text(font, name, x + 5, y + 3, Theme.ON_ACCENT, false);
+		graphics.drawString(font, name, x + 5, y + 3, Theme.ON_ACCENT, false);
 	}
 
-	private void toolbar(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+	private void toolbar(GuiGraphics graphics, int mouseX, int mouseY) {
 		int[] box = toolbarBox();
 		Theme.box(graphics, box[0], box[1], box[2], box[3], Theme.WINDOW);
 		Theme.outline(graphics, box[0], box[1], box[2], box[3], Theme.BORDER);
-		graphics.centeredText(font, title, width / 2, box[1] + 6, Theme.ACCENT);
-		graphics.centeredText(font, Component.translatable("zocular.hud_editor.hint"), width / 2, box[1] + 18, Theme.TEXT_MUTED);
+		graphics.drawCenteredString(font, title, width / 2, box[1] + 6, Theme.ACCENT);
+		graphics.drawCenteredString(font, Component.translatable("zocular.hud_editor.hint"), width / 2, box[1] + 18, Theme.TEXT_MUTED);
 
 		int buttonY = box[1] + 31;
 		int resetX = width / 2 - BUTTON_WIDTH - 3;
@@ -95,9 +95,9 @@ public final class HudEditorScreen extends Screen {
 		boolean resetHover = inside(mouseX, mouseY, resetX, buttonY, BUTTON_WIDTH, 16);
 		boolean doneHover = inside(mouseX, mouseY, doneX, buttonY, BUTTON_WIDTH, 16);
 		Theme.box(graphics, resetX, buttonY, BUTTON_WIDTH, 16, resetHover ? Theme.SURFACE_ACTIVE : Theme.SURFACE);
-		graphics.centeredText(font, Component.translatable("zocular.hud_editor.reset_all"), resetX + BUTTON_WIDTH / 2, buttonY + 4, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
+		graphics.drawCenteredString(font, Component.translatable("zocular.hud_editor.reset_all"), resetX + BUTTON_WIDTH / 2, buttonY + 4, resetHover ? Theme.TEXT : Theme.TEXT_MUTED);
 		Theme.box(graphics, doneX, buttonY, BUTTON_WIDTH, 16, doneHover ? Theme.ACCENT_BRIGHT : Theme.ACCENT);
-		graphics.centeredText(font, Component.translatable("gui.done"), doneX + BUTTON_WIDTH / 2, buttonY + 4, Theme.ON_ACCENT);
+		graphics.drawCenteredString(font, Component.translatable("gui.done"), doneX + BUTTON_WIDTH / 2, buttonY + 4, Theme.ON_ACCENT);
 	}
 
 	private int[] toolbarBox() {
@@ -170,7 +170,7 @@ public final class HudEditorScreen extends Screen {
 	@Override
 	public void onClose() {
 		ZocularConfig.save();
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	private @Nullable Element elementAt(double mouseX, double mouseY) {

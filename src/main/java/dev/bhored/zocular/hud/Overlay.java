@@ -17,7 +17,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
@@ -38,7 +38,7 @@ public final class Overlay {
 		HudElementRegistry.addLast(Zocular.id("overlay"), Overlay::overlay);
 	}
 
-	private static void cinema(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	private static void cinema(GuiGraphics graphics, DeltaTracker deltaTracker) {
 		CameraControl control = CameraControl.get();
 		ZocularConfig.Cinematic config = ZocularConfig.get().cinematic;
 		int width = graphics.guiWidth();
@@ -56,9 +56,9 @@ public final class Overlay {
 		}
 	}
 
-	private static void overlay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	private static void overlay(GuiGraphics graphics, DeltaTracker deltaTracker) {
 		Minecraft minecraft = Minecraft.getInstance();
-		if (minecraft.gui.hud.isHidden() || minecraft.player == null || minecraft.gui.screen() instanceof HudEditorScreen) {
+		if (minecraft.options.hideGui || minecraft.player == null || minecraft.screen instanceof HudEditorScreen) {
 			return;
 		}
 		ZocularConfig.Hud config = ZocularConfig.get().hud;
@@ -93,7 +93,7 @@ public final class Overlay {
 		}
 	}
 
-	public static int[] zoomIndicator(GuiGraphicsExtractor graphics, Font font, float level, float alpha) {
+	public static int[] zoomIndicator(GuiGraphics graphics, Font font, float level, float alpha) {
 		String text = String.format(Locale.ROOT, "%.1f×", level);
 		int width = font.width(text) + 24;
 		int height = 15;
@@ -103,7 +103,7 @@ public final class Overlay {
 
 		Theme.box(graphics, x, y, width, height, Theme.fade(Theme.HUD_BACKGROUND, alpha));
 		Theme.sprite(graphics, Zocular.id("icon/zoom"), x + 5, y + 2, 9, 9, Theme.fade(Theme.ACCENT, alpha));
-		graphics.text(font, text, x + 17, y + 3, Theme.fade(Theme.TEXT, alpha), false);
+		graphics.drawString(font, text, x + 17, y + 3, Theme.fade(Theme.TEXT, alpha), false);
 
 		double max = Math.log(ZocularConfig.get().zoom.maxLevel);
 		float fill = (float) Math.min(1.0, Math.log(Math.max(level, 1.0F)) / max);
@@ -113,7 +113,7 @@ public final class Overlay {
 		return new int[] {x, y, width, height};
 	}
 
-	public static int[] freecamPanel(GuiGraphicsExtractor graphics, Font font, Options options, float speed, int keyframes, boolean full) {
+	public static int[] freecamPanel(GuiGraphics graphics, Font font, Options options, float speed, int keyframes, boolean full) {
 		Component title = Component.translatable("zocular.hud.freecam");
 		Component speedText = Component.translatable("zocular.unit.speed", String.format(Locale.ROOT, "%.1f", speed));
 		Component key = Keybinds.FREECAM_PANEL.isUnbound() ? null : Keybinds.FREECAM_PANEL.getTranslatedKeyMessage();
@@ -127,8 +127,8 @@ public final class Overlay {
 			int y = at[1];
 			Theme.box(graphics, x, y, width, height, Theme.HUD_BACKGROUND);
 			Theme.sprite(graphics, Zocular.id("icon/freecam"), x + 6, y + 3, 12, 12, Theme.ACCENT);
-			graphics.text(font, title, x + 23, y + 5, Theme.ACCENT, false);
-			graphics.text(font, speedText, x + 23 + font.width(title) + 8, y + 5, Theme.TEXT, false);
+			graphics.drawString(font, title, x + 23, y + 5, Theme.ACCENT, false);
+			graphics.drawString(font, speedText, x + 23 + font.width(title) + 8, y + 5, Theme.TEXT, false);
 			if (key != null) {
 				chip(graphics, font, x + width - chip, y + 3, key, null);
 			}
@@ -156,28 +156,28 @@ public final class Overlay {
 
 		Theme.box(graphics, x, y, width, height, Theme.HUD_BACKGROUND);
 		Theme.sprite(graphics, Zocular.id("icon/freecam"), x + 7, y + 6, 12, 12, Theme.ACCENT);
-		graphics.text(font, title, x + 23, y + 8, Theme.ACCENT, false);
+		graphics.drawString(font, title, x + 23, y + 8, Theme.ACCENT, false);
 		if (key != null) {
 			chip(graphics, font, x + width - 6 - chip, y + 5, key, hide);
 		}
-		graphics.text(font, details, x + 8, y + 20, Theme.TEXT_MUTED, false);
+		graphics.drawString(font, details, x + 8, y + 20, Theme.TEXT_MUTED, false);
 		graphics.fill(x + 8, y + 31, x + width - 8, y + 32, Theme.BORDER);
 		int lineY = y + 36;
 		for (Component line : help) {
-			graphics.text(font, line, x + 8, lineY, Theme.TEXT_FAINT, false);
+			graphics.drawString(font, line, x + 8, lineY, Theme.TEXT_FAINT, false);
 			lineY += 10;
 		}
 		return new int[] {x, y, width, height};
 	}
 
 	/** A small key cap, optionally followed by what the key does, so it reads as a button. */
-	private static void chip(GuiGraphicsExtractor graphics, Font font, int x, int y, Component key, Component action) {
+	private static void chip(GuiGraphics graphics, Font font, int x, int y, Component key, Component action) {
 		int keyWidth = Math.max(12, font.width(key) + 6);
 		Theme.box(graphics, x, y, keyWidth, 12, Theme.SURFACE_ACTIVE);
 		Theme.outline(graphics, x, y, keyWidth, 12, Theme.fade(Theme.ACCENT, 0.7F));
-		graphics.centeredText(font, key, x + keyWidth / 2, y + 2, Theme.TEXT);
+		graphics.drawCenteredString(font, key, x + keyWidth / 2, y + 2, Theme.TEXT);
 		if (action != null) {
-			graphics.text(font, action, x + keyWidth + 4, y + 2, Theme.TEXT_MUTED, false);
+			graphics.drawString(font, action, x + keyWidth + 4, y + 2, Theme.TEXT_MUTED, false);
 		}
 	}
 
@@ -186,7 +186,7 @@ public final class Overlay {
 		return action == null ? keyWidth : keyWidth + 4 + font.width(action);
 	}
 
-	public static int[] timeline(GuiGraphicsExtractor graphics, float fraction, float[] markers) {
+	public static int[] timeline(GuiGraphics graphics, float fraction, float[] markers) {
 		int width = Math.min(graphics.guiWidth() - 40, 260);
 		int height = 6;
 		int[] at = HudLayout.place(Element.TIMELINE, width, height, graphics.guiWidth(), graphics.guiHeight());
@@ -202,7 +202,7 @@ public final class Overlay {
 	}
 
 	/** The League mode box in the bottom right: which camera is on and the keys that matter. */
-	private static void leagueBox(GuiGraphicsExtractor graphics, Font font, CameraControl control) {
+	private static void leagueBox(GuiGraphics graphics, Font font, CameraControl control) {
 		Component title = Component.translatable("zocular.hud.league");
 		java.util.List<Component> lines = new java.util.ArrayList<>();
 		lines.add(Component.translatable("zocular.hud.league.camera", control.overhead().camera().label()));
@@ -220,19 +220,19 @@ public final class Overlay {
 		int x = graphics.guiWidth() - width - 6;
 		int y = graphics.guiHeight() - height - 26;
 		Theme.box(graphics, x, y, width, height, Theme.HUD_BACKGROUND);
-		graphics.text(font, title, x + 7, y + 5, Theme.ACCENT, false);
+		graphics.drawString(font, title, x + 7, y + 5, Theme.ACCENT, false);
 		for (int i = 0; i < lines.size(); i++) {
-			graphics.text(font, lines.get(i), x + 7, y + 17 + i * 11, Theme.TEXT, false);
+			graphics.drawString(font, lines.get(i), x + 7, y + 17 + i * 11, Theme.TEXT, false);
 		}
 	}
 
 	/** A green ring on the ground where League mode is walking you to. */
-	private static void walkMarker(GuiGraphicsExtractor graphics, Minecraft minecraft) {
+	private static void walkMarker(GuiGraphics graphics, Minecraft minecraft) {
 		net.minecraft.world.phys.Vec3 target = CameraControl.get().overhead().walkMarker();
 		if (target == null) {
 			return;
 		}
-		net.minecraft.client.Camera camera = minecraft.gameRenderer.mainCamera();
+		net.minecraft.client.Camera camera = minecraft.gameRenderer.getMainCamera();
 		net.minecraft.world.phys.Vec3 offset = target.subtract(camera.position());
 		double depth = offset.x * camera.forwardVector().x() + offset.y * camera.forwardVector().y() + offset.z * camera.forwardVector().z();
 		if (depth < 0.5) {
@@ -240,7 +240,7 @@ public final class Overlay {
 		}
 		double right = -(offset.x * camera.leftVector().x() + offset.y * camera.leftVector().y() + offset.z * camera.leftVector().z());
 		double up = offset.x * camera.upVector().x() + offset.y * camera.upVector().y() + offset.z * camera.upVector().z();
-		double tan = Math.tan(Math.toRadians(camera.getFov()) / 2.0);
+		double tan = Math.tan(Math.toRadians(dev.bhored.zocular.camera.CameraControl.get().renderFov()) / 2.0);
 		double aspect = (double) graphics.guiWidth() / graphics.guiHeight();
 		int gx = (int) Math.round((right / (depth * tan * aspect) + 1.0) / 2.0 * graphics.guiWidth());
 		int gy = (int) Math.round((1.0 - up / (depth * tan)) / 2.0 * graphics.guiHeight());
@@ -249,12 +249,12 @@ public final class Overlay {
 		graphics.fill(gx - 2, gy - 1, gx + 2, gy + 1, green);
 	}
 
-	public static int[] notice(GuiGraphicsExtractor graphics, Font font, Component message, float alpha) {
+	public static int[] notice(GuiGraphics graphics, Font font, Component message, float alpha) {
 		int width = font.width(message) + 16;
 		int height = 16;
 		int[] at = HudLayout.place(Element.NOTICE, width, height, graphics.guiWidth(), graphics.guiHeight());
 		Theme.box(graphics, at[0], at[1], width, height, Theme.fade(Theme.HUD_BACKGROUND, alpha));
-		graphics.centeredText(font, message, at[0] + width / 2, at[1] + 4, Theme.fade(Theme.TEXT, alpha));
+		graphics.drawCenteredString(font, message, at[0] + width / 2, at[1] + 4, Theme.fade(Theme.TEXT, alpha));
 		return new int[] {at[0], at[1], width, height};
 	}
 }

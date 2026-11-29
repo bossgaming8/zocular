@@ -51,7 +51,7 @@ public abstract class MouseHandlerMixin {
 	@Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
 	private void zocular$scroll(long handle, double xOffset, double yOffset, CallbackInfo ci) {
 		if (handle != minecraft.getWindow().handle() || minecraft.player == null
-				|| minecraft.gui.screen() != null || minecraft.gui.overlay() != null) {
+				|| minecraft.screen != null || minecraft.getOverlay() != null) {
 			return;
 		}
 		double amount = minecraft.options.discreteMouseScroll().get() ? Math.signum(yOffset) : yOffset;

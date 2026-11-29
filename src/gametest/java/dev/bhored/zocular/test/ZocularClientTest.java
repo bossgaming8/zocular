@@ -14,7 +14,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
@@ -42,7 +42,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		compactLayout(context, input);
 
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
-			world.getConnection().waitForChunksRender();
+			world.getClientWorld().waitForChunksRender();
 			world.getServer().runCommand("time set 6000");
 			world.getServer().runCommand("weather clear");
 			world.getServer().runCommand("fill ~5 ~ ~5 ~9 ~6 ~9 minecraft:oak_log");
@@ -53,7 +53,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 			world.getServer().runCommand("summon minecraft:cow ~-3 ~ ~-6 {NoAI:1b}");
 			world.getServer().runCommand("tp @p ~ ~ ~ 45 10");
 			context.waitTicks(20);
-			world.getConnection().waitForChunksRender();
+			world.getClientWorld().waitForChunksRender();
 			context.takeScreenshot("world");
 
 			zoom(context, input);
@@ -147,7 +147,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		input.holdKey(Keybinds.ZOOM);
 		context.waitTicks(3);
 		for (int i = 0; i < 12; i++) {
-			context.runOnClient(minecraft -> KeyMapping.click(KeyMappingHelper.getBoundKeyOf(Keybinds.ZOOM)));
+			context.runOnClient(minecraft -> KeyMapping.click(KeyBindingHelper.getBoundKeyOf(Keybinds.ZOOM)));
 			context.waitTicks(1);
 			check(FarView.isPulled(), "holding Zoom must keep the far view on (repeat " + i + ")");
 		}
@@ -183,7 +183,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 
 	private static double cameraGap(ClientGameTestContext context) {
 		return context.computeOnClient(minecraft ->
-			minecraft.gameRenderer.mainCamera().position().distanceTo(minecraft.player.getEyePosition()));
+			minecraft.gameRenderer.getMainCamera().position().distanceTo(minecraft.player.getEyePosition()));
 	}
 
 	private static void freecamAndPath(ClientGameTestContext context, TestInput input) {
@@ -212,7 +212,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		Vec3 playerAfter = context.computeOnClient(minecraft -> minecraft.player.position());
 		check(playerAfter.distanceTo(playerBefore) < 0.01, "the player must stay put while freecam moves");
 		check(CameraControl.get().path().size() == 3, "three keyframes should be recorded");
-		Vec3 camera = context.computeOnClient(minecraft -> minecraft.gameRenderer.mainCamera().position());
+		Vec3 camera = context.computeOnClient(minecraft -> minecraft.gameRenderer.getMainCamera().position());
 		check(camera.distanceTo(playerBefore) > 2.0, "the camera should have flown away from the player");
 
 		input.pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
@@ -225,7 +225,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "freecam should be off");
 		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
-		check(!context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()), "the HUD should be visible again");
+		check(!context.computeOnClient(minecraft -> minecraft.options.hideGui), "the HUD should be visible again");
 
 		pathPlayAlong(context, input);
 	}
@@ -256,14 +256,14 @@ public final class ZocularClientTest implements FabricClientGameTest {
 			check(after.distanceTo(before) > 1.0, "the player should walk during the shot, moved " + after.distanceTo(before));
 			check(CameraControl.get().mode() == CameraControl.Mode.FREECAM, "the shot should still be running");
 			double gap = context.computeOnClient(minecraft ->
-				minecraft.gameRenderer.mainCamera().position().distanceTo(minecraft.player.getEyePosition()));
+				minecraft.gameRenderer.getMainCamera().position().distanceTo(minecraft.player.getEyePosition()));
 			check(gap > 0.5, "the camera should stay on the path, not on the player, gap " + gap);
 			context.takeScreenshot("path-play-along");
 
 			context.waitTicks(50);
 			check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the camera should come back to the player when the shot ends");
 			check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
-			check(!context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()), "the HUD should be visible again");
+			check(!context.computeOnClient(minecraft -> minecraft.options.hideGui), "the HUD should be visible again");
 		} finally {
 			config.playAlong = previousPlayAlong;
 			config.duration = previousDuration;
@@ -380,12 +380,12 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		input.pressKey(Keybinds.NEXT_SHOT);
 		context.waitTicks(20);
 		check(CameraControl.get().overhead().camera() == ZocularConfig.LeagueCamera.FREE, "R should switch to the Free camera");
-		Vec3 cameraBefore = context.computeOnClient(minecraft -> minecraft.gameRenderer.mainCamera().position());
+		Vec3 cameraBefore = context.computeOnClient(minecraft -> minecraft.gameRenderer.getMainCamera().position());
 		Vec3 playerBefore = context.computeOnClient(minecraft -> minecraft.player.position());
 		double[] screen = context.computeOnClient(minecraft -> new double[] {minecraft.getWindow().getScreenWidth(), minecraft.getWindow().getScreenHeight()});
 		input.setCursorPos(screen[0] - 1.0, screen[1] / 2.0);
 		context.waitTicks(30);
-		Vec3 cameraAfter = context.computeOnClient(minecraft -> minecraft.gameRenderer.mainCamera().position());
+		Vec3 cameraAfter = context.computeOnClient(minecraft -> minecraft.gameRenderer.getMainCamera().position());
 		check(cameraAfter.distanceTo(cameraBefore) > 3.0, "the Free camera should pan at the screen edge, moved " + cameraAfter.distanceTo(cameraBefore));
 		check(context.computeOnClient(minecraft -> minecraft.player.position()).distanceTo(playerBefore) < 0.2, "panning must not move the player");
 		input.setCursorPos(screen[0] / 2.0, screen[1] / 2.0);
@@ -395,7 +395,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		// Middle-click brings it back over the player.
 		input.pressMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
 		context.waitTicks(40);
-		double back = context.computeOnClient(minecraft -> minecraft.gameRenderer.mainCamera().position().distanceTo(cameraBefore));
+		double back = context.computeOnClient(minecraft -> minecraft.gameRenderer.getMainCamera().position().distanceTo(cameraBefore));
 		check(back < 1.5, "middle-click should bring the camera back, still " + back + " away");
 
 		// R again: Auto-turn. Walking off to the side swings the camera round.
@@ -421,7 +421,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 	/** Where a world point lands on screen, in window pixels, using the camera the game actually rendered. */
 	private static double[] project(ClientGameTestContext context, Vec3 point) {
 		return context.computeOnClient(minecraft -> {
-			Camera camera = minecraft.gameRenderer.mainCamera();
+			Camera camera = minecraft.gameRenderer.getMainCamera();
 			Vec3 forward = new Vec3(camera.forwardVector().x(), camera.forwardVector().y(), camera.forwardVector().z());
 			Vec3 up = new Vec3(camera.upVector().x(), camera.upVector().y(), camera.upVector().z());
 			Vec3 right = new Vec3(-camera.leftVector().x(), -camera.leftVector().y(), -camera.leftVector().z());
@@ -429,7 +429,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 			double depth = offset.dot(forward);
 			double width = minecraft.getWindow().getScreenWidth();
 			double height = minecraft.getWindow().getScreenHeight();
-			double tan = Math.tan(Math.toRadians(camera.getFov()) / 2.0);
+			double tan = Math.tan(Math.toRadians(dev.bhored.zocular.camera.CameraControl.get().renderFov()) / 2.0);
 			double x = offset.dot(right) / (depth * tan * width / height);
 			double y = offset.dot(up) / (depth * tan);
 			return new double[] {(x + 1.0) / 2.0 * width, (1.0 - y) / 2.0 * height};
@@ -440,7 +440,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		input.pressKey(Keybinds.CINEMATIC);
 		context.waitTicks(40);
 		check(CameraControl.get().mode() == CameraControl.Mode.CINEMATIC, "cinematic camera should be active");
-		check(context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()), "cinematic camera hides the HUD");
+		check(context.computeOnClient(minecraft -> minecraft.options.hideGui), "cinematic camera hides the HUD");
 		context.takeScreenshot("cinematic");
 
 		input.pressKey(Keybinds.NEXT_SHOT);
@@ -454,7 +454,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.waitTicks(45);
 		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "cinematic camera should have finished leaving");
 		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
-		check(!context.computeOnClient(minecraft -> minecraft.gui.hud.isHidden()), "the HUD should be visible again");
+		check(!context.computeOnClient(minecraft -> minecraft.options.hideGui), "the HUD should be visible again");
 	}
 
 	private static void shoulder(ClientGameTestContext context, TestInput input) {
@@ -503,8 +503,8 @@ public final class ZocularClientTest implements FabricClientGameTest {
 
 	/** Bindings left on the 2.0 defaults (Z and K) are moved to C and F4 on the first tick. */
 	private static void checkDefaultKeys(ClientGameTestContext context) {
-		int zoom = context.computeOnClient(minecraft -> KeyMappingHelper.getBoundKeyOf(Keybinds.ZOOM).getValue());
-		int freecam = context.computeOnClient(minecraft -> KeyMappingHelper.getBoundKeyOf(Keybinds.FREECAM).getValue());
+		int zoom = context.computeOnClient(minecraft -> KeyBindingHelper.getBoundKeyOf(Keybinds.ZOOM).getValue());
+		int freecam = context.computeOnClient(minecraft -> KeyBindingHelper.getBoundKeyOf(Keybinds.FREECAM).getValue());
 		check(zoom == InputConstants.KEY_C, "zoom should be bound to C, got " + zoom);
 		check(freecam == InputConstants.KEY_F4, "freecam should be bound to F4, got " + freecam);
 	}

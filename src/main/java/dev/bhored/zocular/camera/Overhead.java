@@ -147,7 +147,7 @@ public final class Overhead {
 
 	/** Free camera: pushing the mouse against a screen edge slides the camera that way, faster when it is higher. */
 	private Vec3 edgePan(Minecraft minecraft, float dt) {
-		if (minecraft.gui.screen() != null || !minecraft.isWindowActive()) {
+		if (minecraft.screen != null || !minecraft.isWindowActive()) {
 			return Vec3.ZERO;
 		}
 		double width = minecraft.getWindow().getScreenWidth();
@@ -185,7 +185,7 @@ public final class Overhead {
 
 	/** Turns the player towards whatever sits under the mouse cursor. */
 	private void aim(Minecraft minecraft, LocalPlayer player, Vec3 cameraPosition, Vec3 forward, float pitch) {
-		if (minecraft.gui.screen() != null) {
+		if (minecraft.screen != null) {
 			return;
 		}
 		Vec3 ray = cursorRay(minecraft, forward);
@@ -237,7 +237,7 @@ public final class Overhead {
 		}
 		double x = 2.0 * minecraft.mouseHandler.xpos() / width - 1.0;
 		double y = 1.0 - 2.0 * minecraft.mouseHandler.ypos() / height;
-		double tan = Math.tan(Math.toRadians(minecraft.gameRenderer.mainCamera().getFov()) / 2.0);
+		double tan = Math.tan(Math.toRadians(CameraControl.get().renderFov()) / 2.0);
 		float yawRad = (float) Mth.atan2(-forward.x, forward.z);
 		Vec3 right = new Vec3(-Mth.cos(yawRad), 0.0, -Mth.sin(yawRad));
 		Vec3 up = right.cross(forward);

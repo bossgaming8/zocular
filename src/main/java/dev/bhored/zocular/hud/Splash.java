@@ -3,7 +3,7 @@ package dev.bhored.zocular.hud;
 import dev.bhored.zocular.Zocular;
 import dev.bhored.zocular.util.Motion;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -45,7 +45,7 @@ public final class Splash {
 		return shownAt >= 0L;
 	}
 
-	static void draw(GuiGraphicsExtractor graphics, Font font) {
+	static void draw(GuiGraphics graphics, Font font) {
 		if (shownAt < 0L) {
 			return;
 		}
@@ -94,11 +94,11 @@ public final class Splash {
 			graphics.pose().pushMatrix();
 			graphics.pose().translate(centreX, textTop);
 			graphics.pose().scale(2.0F, 2.0F);
-			graphics.centeredText(font, heading, 0, 0, ARGB.white(alpha));
+			graphics.drawCenteredString(font, heading, 0, 0, ARGB.white(alpha));
 			graphics.pose().popMatrix();
 		}
 		if (hint != null) {
-			graphics.centeredText(font, hint, Math.round(centreX), Math.round(textTop + 22.0F), ARGB.color(Math.round(alpha * 255), 200, 200, 200));
+			graphics.drawCenteredString(font, hint, Math.round(centreX), Math.round(textTop + 22.0F), ARGB.color(Math.round(alpha * 255), 200, 200, 200));
 		}
 	}
 }

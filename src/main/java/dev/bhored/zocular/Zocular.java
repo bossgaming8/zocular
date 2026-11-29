@@ -9,7 +9,7 @@ import dev.bhored.zocular.util.Keys;
 import java.util.function.Function;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -43,9 +43,9 @@ public final class Zocular implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> CameraControl.get().onDisconnect(client));
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> ZocularConfig.save());
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
-			ClientCommands.literal(MOD_ID)
+			ClientCommandManager.literal(MOD_ID)
 				.executes(command -> open(SettingsScreen::new))
-				.then(ClientCommands.literal("hud").executes(command -> open(HudEditorScreen::new)))
+				.then(ClientCommandManager.literal("hud").executes(command -> open(HudEditorScreen::new)))
 		));
 	}
 
@@ -62,11 +62,11 @@ public final class Zocular implements ClientModInitializer {
 			Keybinds.migrateOldDefaults(minecraft);
 		}
 		if (pendingScreen != null) {
-			minecraft.gui.setScreen(pendingScreen.apply(minecraft.gui.screen()));
+			minecraft.setScreen(pendingScreen.apply(minecraft.screen));
 			pendingScreen = null;
 		}
 		if (Keys.pressed(Keybinds.SETTINGS)) {
-			minecraft.gui.setScreen(new SettingsScreen(null));
+			minecraft.setScreen(new SettingsScreen(null));
 		}
 		CameraControl.get().tick(minecraft);
 	}

@@ -3,7 +3,7 @@ package dev.bhored.zocular;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.bhored.zocular.config.ZocularConfig;
 import java.util.List;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
@@ -34,7 +34,7 @@ public final class Keybinds {
 	}
 
 	static void register() {
-		ALL.forEach(KeyMappingHelper::registerKeyMapping);
+		ALL.forEach(KeyBindingHelper::registerKeyBinding);
 	}
 
 	/**
@@ -60,11 +60,11 @@ public final class Keybinds {
 	}
 
 	private static boolean move(KeyMapping mapping, int from, int to) {
-		InputConstants.Key key = KeyMappingHelper.getBoundKeyOf(mapping);
-		if (key.getType() != InputConstants.Type.KEYBOARD || key.getValue() != from) {
+		InputConstants.Key key = KeyBindingHelper.getBoundKeyOf(mapping);
+		if (key.getType() != InputConstants.Type.KEYSYM || key.getValue() != from) {
 			return false;
 		}
-		mapping.setKey(InputConstants.Type.KEYBOARD.getOrCreate(to));
+		mapping.setKey(InputConstants.Type.KEYSYM.getOrCreate(to));
 		return true;
 	}
 

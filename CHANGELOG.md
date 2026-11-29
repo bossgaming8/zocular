@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0 (Minecraft 1.21.11)
+
+- Zocular 2.3.0 now runs on Minecraft 1.21.11 too, with everything from 2.3.0 on 26.3: zoom, the cinematic camera, freecam and camera paths, the far third-person view, the overhead view and League mode. Needs Fabric API and Java 21.
+
 ## 2.3.0 (Minecraft 26.3)
 
 - New League mode (<kbd>=</kbd>): the overhead camera with League-style controls. Right-click somewhere to walk there (hold it to steer), left-click to mine or hit (out of reach, you walk over first), and Shift + right-click to place blocks or open things. <kbd>R</kbd> switches between three cameras: Follow, Free (push the mouse against a screen edge to pan, middle-click brings it back) and Auto-turn (swings round behind the way you walk). A box in the corner shows which camera is on.

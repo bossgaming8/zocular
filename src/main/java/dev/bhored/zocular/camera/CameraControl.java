@@ -142,7 +142,7 @@ public final class CameraControl {
 			Notices.show(Component.translatable("zocular.notice.freecam_hurt"));
 		}
 		lastHurtTime = player.hurtTime;
-		if (mode == Mode.OVERHEAD && minecraft.gui.screen() == null && minecraft.mouseHandler.isMouseGrabbed()) {
+		if (mode == Mode.OVERHEAD && minecraft.screen == null && minecraft.mouseHandler.isMouseGrabbed()) {
 			minecraft.mouseHandler.releaseMouse();
 		}
 	}
@@ -229,7 +229,7 @@ public final class CameraControl {
 	private void updateRoll(float dt) {
 		ZocularConfig.Roll config = ZocularConfig.get().roll;
 		int input = (Keys.isHeld(Keybinds.ROLL_RIGHT) ? 1 : 0) - (Keys.isHeld(Keybinds.ROLL_LEFT) ? 1 : 0);
-		if (input != 0 && Minecraft.getInstance().gui.screen() == null) {
+		if (input != 0 && Minecraft.getInstance().screen == null) {
 			levellingRoll = false;
 			roll = Mth.clamp(roll + input * config.speed * dt, -config.max, config.max);
 		} else if (levellingRoll) {
@@ -251,7 +251,7 @@ public final class CameraControl {
 		}
 		endOverhead(minecraft);
 
-		Camera camera = minecraft.gameRenderer.mainCamera();
+		Camera camera = minecraft.gameRenderer.getMainCamera();
 		takeOver(minecraft);
 		freecam.start(camera.position(), camera.yRot(), camera.xRot());
 		mode = Mode.FREECAM;
@@ -281,7 +281,7 @@ public final class CameraControl {
 		}
 		endOverhead(minecraft);
 
-		Camera camera = minecraft.gameRenderer.mainCamera();
+		Camera camera = minecraft.gameRenderer.getMainCamera();
 		entryPose = new Pose(camera.position(), camera.yRot(), camera.xRot(), 0.0F);
 		takeOver(minecraft);
 
@@ -375,7 +375,7 @@ public final class CameraControl {
 		mode = Mode.NONE;
 		overhead.clearWalk();
 		Splash.hide();
-		if (minecraft.gui.screen() == null) {
+		if (minecraft.screen == null) {
 			minecraft.mouseHandler.grabMouse();
 		}
 	}
@@ -481,16 +481,16 @@ public final class CameraControl {
 	}
 
 	private void hideHud(Minecraft minecraft) {
-		if (!hidHud && !minecraft.gui.hud.isHidden()) {
-			minecraft.gui.hud.toggle();
+		if (!hidHud && !minecraft.options.hideGui) {
+			minecraft.options.hideGui = !minecraft.options.hideGui;
 			hidHud = true;
 		}
 	}
 
 	private void restoreHud(Minecraft minecraft) {
 		if (hidHud) {
-			if (minecraft.gui.hud.isHidden()) {
-				minecraft.gui.hud.toggle();
+			if (minecraft.options.hideGui) {
+				minecraft.options.hideGui = !minecraft.options.hideGui;
 			}
 			hidHud = false;
 		}
@@ -512,6 +512,17 @@ public final class CameraControl {
 			case CINEMATIC -> Mth.lerp(Motion.easeInOut(blend), vanilla, ZocularConfig.get().cinematic.fov);
 			case OVERHEAD -> ZocularConfig.get().overhead.fov;
 		};
+	}
+
+	private float renderFov = 70.0F;
+
+	/** The field of view the world was last drawn with, zoom included. Kept by {@code GameRendererMixin}. */
+	public float renderFov() {
+		return renderFov;
+	}
+
+	public void setRenderFov(float fov) {
+		renderFov = fov;
 	}
 
 	/** Mouse look goes to the free camera instead of the player. */
@@ -562,7 +573,7 @@ public final class CameraControl {
 
 	public boolean showsOwnNameTag(Entity entity) {
 		return mode == Mode.FREECAM && entity == owner && ZocularConfig.get().freecam.showNameTag
-			&& !Minecraft.getInstance().gui.hud.isHidden() && !entity.isInvisible();
+			&& !Minecraft.getInstance().options.hideGui && !entity.isInvisible();
 	}
 
 	/** How much of the cinematic letterbox to show, 0..1. */
