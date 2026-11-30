@@ -3,6 +3,7 @@ package dev.bhored.zocular.smoke;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.TerrainCut;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.gui.HudEditorScreen;
@@ -230,13 +231,39 @@ public final class SmokeTest implements ClientModInitializer {
 			double cut = CameraControl.get().rpgCut();
 			double expected = Math.floor(minecraft.player.getY()) + 3 - 0.02;
 			check(Math.abs(cut - expected) < 0.01, "the roof is cut away just under it, cut at " + cut + ", expected " + expected);
-			check(!minecraft.smartCull, "chunk culling pauses while the roof is cut away");
+			int y = (int) Math.floor(minecraft.player.getY());
+			int x = minecraft.player.getBlockX();
+			int z = minecraft.player.getBlockZ();
+			check(TerrainCut.hides(x, y + 3, z) && !TerrainCut.hides(x, y + 2, z), "the roof is hidden from the chunks, the room under it kept");
 		});
 		shot("rpg-cutaway");
+
+		// Walls under the roof make a closed room: only the room is drawn, without the wall nearest the camera.
+		step(5, "walls", minecraft -> {
+			for (String wall : new String[] {"fill ~-3 ~ ~-3 ~3 ~2 ~-3", "fill ~-3 ~ ~3 ~3 ~2 ~3", "fill ~-3 ~ ~-3 ~-3 ~2 ~3", "fill ~3 ~ ~-3 ~3 ~2 ~3"}) {
+				command(minecraft, wall + " minecraft:stone");
+			}
+		});
+		step(30, "room", minecraft -> {
+			int y = (int) Math.floor(minecraft.player.getY());
+			int x = minecraft.player.getBlockX();
+			int z = minecraft.player.getBlockZ();
+			check(TerrainCut.roomShown(), "a closed room switches to the room view");
+			check(!TerrainCut.hides(x, y - 1, z) && !TerrainCut.hides(x, y + 1, z - 3), "the room's floor and back wall stay");
+			check(TerrainCut.hides(x + 8, y - 1, z), "the ground outside the room is hidden");
+			check(TerrainCut.hides(x, y + 1, z + 3), "the wall between the camera and the room is hidden");
+		});
+		shot("rpg-room");
+		step(5, "walls off", minecraft -> {
+			for (String wall : new String[] {"fill ~-3 ~ ~-3 ~3 ~2 ~-3", "fill ~-3 ~ ~3 ~3 ~2 ~3", "fill ~-3 ~ ~-3 ~-3 ~2 ~3", "fill ~3 ~ ~-3 ~3 ~2 ~3"}) {
+				command(minecraft, wall + " minecraft:air");
+			}
+		});
+		step(30, "room gone", minecraft -> check(!TerrainCut.roomShown() && TerrainCut.active(), "with the walls gone only the roof is cut"));
 		step(15, "roof off", minecraft -> command(minecraft, "fill ~-3 ~3 ~-3 ~3 ~3 ~3 minecraft:air"));
 		step(0, "cut gone", minecraft -> {
 			check(Double.isNaN(CameraControl.get().rpgCut()), "the cut goes once the roof is gone");
-			check(minecraft.smartCull, "chunk culling comes back once the roof is gone");
+			check(!TerrainCut.active(), "the chunks are rebuilt whole once the roof is gone");
 		});
 		step(15, "walk right", minecraft -> {
 			before = minecraft.player.position();

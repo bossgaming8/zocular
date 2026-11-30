@@ -39,8 +39,6 @@ public final class CameraControl {
 	private final Director director = new Director();
 	private final KeyframePath path = new KeyframePath();
 	private final Overhead overhead = new Overhead();
-	private boolean cullingPaused;
-	private boolean savedSmartCull = true;
 
 	private Mode mode = Mode.NONE;
 	private @Nullable LocalPlayer owner;
@@ -408,22 +406,10 @@ public final class CameraControl {
 		return rpgActive() ? overhead.cutY() : Double.NaN;
 	}
 
-	/**
-	 * Minecraft skips drawing chunks it thinks the camera can't see past solid blocks. With the roof cut away the
-	 * room under it is in plain view, so that check is paused while a cut is showing and put back afterwards.
-	 */
+	/** Keeps the RPG view's cutaway (see {@link TerrainCut}) where the RPG view wants it. */
 	private void updateCulling(Minecraft minecraft) {
-		boolean pause = !Double.isNaN(rpgCut());
-		if (pause == cullingPaused) {
-			return;
-		}
-		if (pause) {
-			savedSmartCull = minecraft.smartCull;
-			minecraft.smartCull = false;
-		} else {
-			minecraft.smartCull = savedSmartCull;
-		}
-		cullingPaused = pause;
+		TerrainCut.update(minecraft, rpgCut(), owner != null ? owner : minecraft.player, overhead.viewDistance(),
+			ZocularConfig.get().rpg.angle, overhead.yaw());
 	}
 
 	private void endOverhead(Minecraft minecraft) {
@@ -449,10 +435,7 @@ public final class CameraControl {
 	}
 
 	private void release(Minecraft minecraft) {
-		if (cullingPaused) {
-			minecraft.smartCull = savedSmartCull;
-			cullingPaused = false;
-		}
+		TerrainCut.update(minecraft, Double.NaN, null, 0.0F, 0.0F, 0.0F);
 		minecraft.options.setCameraType(previousCameraType);
 		restoreHud(minecraft);
 		owner = null;
