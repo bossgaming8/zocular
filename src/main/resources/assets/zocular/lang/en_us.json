@@ -185,6 +185,8 @@
 	"zocular.option.rpg.fov.desc": "Field of view in the RPG view. Narrower looks flatter, more like a 2D game.",
 	"zocular.option.rpg.cutaway": "Cut away roofs",
 	"zocular.option.rpg.cutaway.desc": "Indoors, under trees or behind a hill, everything above your head is hidden so you can still see yourself and the room, like indoors in the handheld games.",
+	"zocular.option.rpg.rooms": "Room view",
+	"zocular.option.rpg.rooms.desc": "Inside a closed room, only the room is shown, open at the front like a doll's house, and everything around it fades into the sky, like walking into a house in the handheld games. Works together with Cut away roofs.",
 	"zocular.option.third_person.shoulder": "Shoulder view",
 	"zocular.option.third_person.shoulder.desc": "Moves the third-person camera over one shoulder. The Switch Shoulder key cycles this.",
 	"zocular.option.third_person.shoulder_offset": "Shoulder offset",

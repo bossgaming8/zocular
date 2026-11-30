@@ -1,6 +1,6 @@
 <div align="center">
 
-![Zocular](https://raw.githubusercontent.com/bossgaming8/zocular/main/docs/assets/zocular-logo.png)
+![Zocular](https://cdn.modrinth.com/data/cached_images/943c7b61f74a30ef2c9a7794e8d2fd439b5d5265.png)
 
 [![Discord](https://raw.githubusercontent.com/bossgaming8/zocular/main/docs/assets/badges/discord.png)](https://discord.gg/bananasandwich)&nbsp;&nbsp;
 [![Issues](https://raw.githubusercontent.com/bossgaming8/zocular/main/docs/assets/badges/issues.png)](https://github.com/bossgaming8/zocular/issues)&nbsp;&nbsp;
@@ -10,6 +10,8 @@
 ![A camera path recorded with Zocular](https://raw.githubusercontent.com/bossgaming8/zocular/main/docs/assets/showcase/flyover.webp)
 
 **Smooth zoom, a film-style cinematic camera, freecam and keyframed camera paths. Client-side, and configured from one clean settings screen.**
+
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/2g-DBDgEFlk" title="Zocular showcase" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
 </div>
 
@@ -36,12 +38,16 @@ Press **F4** to fly the camera anywhere while your character waits where you lef
 In freecam, **left-click** to drop keyframes along a route and **right-click** to play them back as one smooth shot. The camera follows a spline at an even speed with gentle easing, which makes it easy to film build tours and trailers.
 
 ### RPG view
-Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it. Indoors, everything above your head is cut away so you see the room from above.
+Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it. Indoors, the roof is cut away, and inside a closed room only the room is shown, open at the front like a doll's house with the lights on, like walking into a house in the handheld games.
+
+Playing **Cobblemon**? Zocular runs alongside it on Fabric 1.21.1, and the RPG view gives your adventure the top-down look of the handheld games.
 
 ### Third person
 Adjust the third-person distance, switch to an over-the-shoulder view, and roll the horizon for dutch angles in freecam and cinematic shots.
 
 ## Settings
+
+Zocular comes in English, Spanish, Brazilian Portuguese, Italian, French, German, Polish, Russian, Ukrainian, Turkish, Chinese, Japanese and Korean, and follows your Minecraft language.
 
 Everything lives in one settings screen: open it from Mod Menu, type `/zocular`, or bind a key to it. Every option explains what it does, and anything you've changed can be reset with one click. Every Zocular HUD element can be dragged wherever you like with `/zocular hud`.
 
@@ -65,7 +71,7 @@ In freecam, **Attack** adds a keyframe, **Use** plays or stops the path, **Pick 
 
 ## Requirements
 
-- Minecraft **26.3** with Fabric Loader 0.19.5+
+- Minecraft **26.3** (Fabric Loader 0.19.5+), **1.21.11** (Fabric Loader 0.17+) or **1.21.1** (Fabric Loader 0.16+)
 - [Fabric API](https://modrinth.com/mod/fabric-api)
 - [Mod Menu](https://modrinth.com/mod/modmenu) (optional)
 

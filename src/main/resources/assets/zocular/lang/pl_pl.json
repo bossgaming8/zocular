@@ -176,6 +176,8 @@
 	"zocular.option.rpg.fov.desc": "Pole widzenia w widoku RPG. Węższe wygląda bardziej płasko, bardziej jak gra 2D.",
 	"zocular.option.rpg.cutaway": "Ukrywaj dachy",
 	"zocular.option.rpg.cutaway.desc": "W budynkach, pod drzewami lub za wzgórzem wszystko nad twoją głową jest ukrywane, żebyś nadal widział siebie i pomieszczenie, jak we wnętrzach w grach na konsole przenośne.",
+	"zocular.option.rpg.rooms": "Widok pomieszczenia",
+	"zocular.option.rpg.rooms.desc": "W zamkniętym pomieszczeniu widać tylko to pomieszczenie, otwarte z przodu jak domek dla lalek, a wszystko wokół rozpływa się w niebie, jak po wejściu do domu w grach na konsole przenośne. Działa razem z „Ukrywaj dachy”.",
 	"zocular.option.third_person.shoulder": "Widok zza ramienia",
 	"zocular.option.third_person.shoulder.desc": "Przesuwa kamerę z trzeciej osoby nad jedno ramię. Klawisz Zmień ramię przełącza to kolejno.",
 	"zocular.option.third_person.shoulder_offset": "Przesunięcie ramienia",

@@ -176,6 +176,8 @@
 	"zocular.option.rpg.fov.desc": "RPG 뷰의 시야 범위입니다. 좁을수록 평평하게 보여 2D 게임에 더 가까워집니다.",
 	"zocular.option.rpg.cutaway": "지붕 숨기기",
 	"zocular.option.rpg.cutaway.desc": "실내, 나무 아래 또는 언덕 뒤에 있을 때 머리 위에 있는 모든 것을 숨겨서 자신과 방을 계속 볼 수 있게 합니다. 휴대용 게임기 게임의 실내처럼 보입니다.",
+	"zocular.option.rpg.rooms": "방 보기",
+	"zocular.option.rpg.rooms.desc": "닫힌 방 안에서는 방만 보이고, 앞쪽은 인형의 집처럼 열려 있으며, 주변은 하늘 속으로 사라집니다. 휴대용 게임기 게임에서 집에 들어갔을 때처럼 보입니다. \"지붕 숨기기\"와 함께 작동합니다.",
 	"zocular.option.third_person.shoulder": "어깨 시점",
 	"zocular.option.third_person.shoulder.desc": "3인칭 카메라를 한쪽 어깨 위로 옮깁니다. '어깨 시점 전환' 키로 순서대로 바꿀 수 있습니다.",
 	"zocular.option.third_person.shoulder_offset": "어깨 시점 간격",

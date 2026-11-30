@@ -176,6 +176,8 @@
 	"zocular.option.rpg.fov.desc": "Champ de vision en vue RPG. Plus il est étroit, plus l'image paraît plate, comme dans un jeu en 2D.",
 	"zocular.option.rpg.cutaway": "Retirer les toits",
 	"zocular.option.rpg.cutaway.desc": "À l'intérieur, sous les arbres ou derrière une colline, tout ce qui se trouve au-dessus de votre tête est masqué pour que vous voyiez toujours votre personnage et la pièce, comme en intérieur dans les jeux de console portable.",
+	"zocular.option.rpg.rooms": "Vue de pièce",
+	"zocular.option.rpg.rooms.desc": "Dans une pièce fermée, seule la pièce est affichée, ouverte à l'avant comme une maison de poupée, et tout autour se fond dans le ciel, comme quand on entre dans une maison dans les jeux sur console portable. Fonctionne avec « Retirer les toits ».",
 	"zocular.option.third_person.shoulder": "Vue par-dessus l'épaule",
 	"zocular.option.third_person.shoulder.desc": "Place la caméra à la troisième personne au-dessus d'une épaule. La touche Changer d'épaule fait défiler les positions.",
 	"zocular.option.third_person.shoulder_offset": "Décalage d'épaule",
