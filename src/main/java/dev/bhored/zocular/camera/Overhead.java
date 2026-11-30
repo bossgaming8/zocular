@@ -107,9 +107,14 @@ public final class Overhead {
 		return style == Style.RPG;
 	}
 
-	/** The height above which the RPG view hides the world (see {@link Cutaway}), or NaN when nothing is hidden. */
+	/** The height above which the RPG view hides the world (see {@link TerrainCut}), or NaN when nothing is hidden. */
 	public double cutY() {
 		return style == Style.RPG ? cutY : Double.NaN;
+	}
+
+	/** How far the camera is from the player right now. */
+	public float viewDistance() {
+		return shownDistance;
 	}
 
 	public LeagueCamera camera() {

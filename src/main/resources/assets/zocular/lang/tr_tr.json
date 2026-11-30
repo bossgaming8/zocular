@@ -176,6 +176,8 @@
 	"zocular.option.rpg.fov.desc": "RPG görünümünde görüş alanı. Daraldıkça daha düz, daha çok 2D bir oyun gibi görünür.",
 	"zocular.option.rpg.cutaway": "Çatıları kaldır",
 	"zocular.option.rpg.cutaway.desc": "İçeride, ağaçların altında ya da bir tepenin arkasında başının üstündeki her şey gizlenir; böylece kendini ve odayı görmeye devam edersin, tıpkı el konsolu oyunlarındaki iç mekânlar gibi.",
+	"zocular.option.rpg.rooms": "Oda görünümü",
+	"zocular.option.rpg.rooms.desc": "Kapalı bir odadayken yalnızca oda görünür, önü bir bebek evi gibi açıktır ve etrafındaki her şey gökyüzünde kaybolur; el konsolu oyunlarında bir eve girmek gibi. \"Çatıları kaldır\" ile birlikte çalışır.",
 	"zocular.option.third_person.shoulder": "Omuz görünümü",
 	"zocular.option.third_person.shoulder.desc": "Üçüncü şahıs kamerasını bir omzunun üstüne taşır. Omuz Değiştir tuşu bunu değiştirir.",
 	"zocular.option.third_person.shoulder_offset": "Omuz kayması",

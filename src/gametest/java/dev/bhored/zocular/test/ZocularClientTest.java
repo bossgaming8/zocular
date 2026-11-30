@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.TerrainCut;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.config.Settings;
 import dev.bhored.zocular.config.ZocularConfig;
@@ -363,12 +364,28 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(roofed > 12.0, "a roof over the player must not pull the RPG camera in, got " + roofed);
 		double cut = CameraControl.get().rpgCut();
 		check(Math.abs(cut - (-57.02)) < 0.01, "the roof should be cut away just under it, cut at " + cut);
-		check(!context.computeOnClient(minecraft -> minecraft.smartCull), "chunk culling should pause while the roof is cut away");
+		check(TerrainCut.hides(0, -57, 20) && !TerrainCut.hides(0, -58, 20), "the roof should be hidden from the chunks, the room under it kept");
 		context.takeScreenshot("rpg-cutaway");
+
+		// Walls under the roof make a closed room: only the room is drawn, without the wall nearest the camera.
+		for (String wall : new String[] {"fill -3 -60 17 3 -58 17", "fill -3 -60 23 3 -58 23", "fill -3 -60 17 -3 -58 23", "fill 3 -60 17 3 -58 23"}) {
+			world.getServer().runCommand(wall + " minecraft:stone");
+		}
+		context.waitTicks(30);
+		check(TerrainCut.roomShown(), "a closed room should switch to the room view");
+		check(!TerrainCut.hides(0, -61, 20) && !TerrainCut.hides(0, -59, 17), "the room's floor and back wall should stay");
+		check(TerrainCut.hides(8, -61, 20), "the ground outside the room should be hidden");
+		check(TerrainCut.hides(0, -59, 23), "the wall between the camera and the room should be hidden");
+		context.takeScreenshot("rpg-room");
+		for (String wall : new String[] {"fill -3 -60 17 3 -58 17", "fill -3 -60 23 3 -58 23", "fill -3 -60 17 -3 -58 23", "fill 3 -60 17 3 -58 23"}) {
+			world.getServer().runCommand(wall + " minecraft:air");
+		}
+		context.waitTicks(30);
+		check(!TerrainCut.roomShown() && TerrainCut.active(), "with the walls gone only the roof should be cut");
 		world.getServer().runCommand("fill -3 -57 17 3 -57 23 minecraft:air");
 		context.waitTicks(15);
 		check(Double.isNaN(CameraControl.get().rpgCut()), "the cut should go once the roof is gone");
-		check(context.computeOnClient(minecraft -> minecraft.smartCull), "chunk culling should come back once the roof is gone");
+		check(!TerrainCut.active(), "the chunks should be rebuilt whole once the roof is gone");
 
 		Vec3 before = context.computeOnClient(minecraft -> minecraft.player.position());
 		input.holdKeyFor(options -> options.keyRight, 15);

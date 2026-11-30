@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0 (Minecraft 1.21.11)
+
+- New room view for the RPG view. Step inside a closed room and only the room is drawn, open at the front like a doll's house and with the lights on, while everything around it fades into the sky, like walking into a house in the handheld games. Walk back out and the world comes back. Turn it off with Room view under Camera > RPG view.
+- Roofs are cut away a new way: the blocks above you are left out of the chunks instead of being clipped by the camera, so the sky no longer shows through the cut, and it works the same with Sodium. The tops left showing are lit like open ground.
+- Mobs standing on a cut-away roof, or outside the room you're in, are hidden with it, rain doesn't fall around a room, and no block outline floats where blocks are hidden.
+
 ## 2.5.0 (Minecraft 1.21.11)
 
 - The RPG view now works indoors. Under a roof, a floor above you, leaves or behind a hill, everything above your head is cut away, so you see yourself and the room from above, like indoors in the handheld games. The camera no longer jumps in or gets stuck against ceilings. Turn it off with Cut away roofs under Camera > RPG view.
