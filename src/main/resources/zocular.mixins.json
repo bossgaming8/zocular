@@ -3,13 +3,19 @@
 	"package": "dev.bhored.zocular.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"BlockOutlineMixin",
 		"CameraMixin",
+		"ChunkRegionCutMixin",
+		"EntityRenderDispatcherMixin",
+		"EntityRendererLightMixin",
 		"FogRendererMixin",
 		"GameRendererMixin",
 		"KeyboardInputMixin",
 		"LivingEntityRendererMixin",
 		"MinecraftMixin",
-		"MouseHandlerMixin"
+		"MouseHandlerMixin",
+		"SodiumSliceCutMixin",
+		"WeatherEffectRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

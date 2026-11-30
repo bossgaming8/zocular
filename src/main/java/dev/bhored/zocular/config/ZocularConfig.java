@@ -33,6 +33,7 @@ public final class ZocularConfig {
 	public CameraPath path = new CameraPath();
 	public ThirdPerson thirdPerson = new ThirdPerson();
 	public Overhead overhead = new Overhead();
+	public Rpg rpg = new Rpg();
 	public Roll roll = new Roll();
 	public Hud hud = new Hud();
 
@@ -153,6 +154,15 @@ public final class ZocularConfig {
 		public float fov = 50.0F;
 		public boolean splash = true;
 		public LeagueCamera leagueCamera = LeagueCamera.FOLLOW;
+	}
+
+	/** The RPG view: a fixed, north-up camera above the player, like a handheld RPG. */
+	public static final class Rpg {
+		public float distance = 16.0F;
+		public float angle = 50.0F;
+		public float fov = 45.0F;
+		public boolean cutaway = true;
+		public boolean rooms = true;
 	}
 
 	public static final class Roll {

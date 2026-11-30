@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.6.0 (Minecraft 26.3)
+
+- New room view for the RPG view. Step inside a closed room and only the room is drawn, open at the front like a doll's house and with the lights on, while everything around it fades into the sky, like walking into a house in the handheld games. Walk back out and the world comes back. Turn it off with Room view under Camera > RPG view.
+- Roofs are cut away a new way: the blocks above you are left out of the chunks instead of being clipped by the camera, so the sky no longer shows through the cut, and it works the same with Sodium. The tops left showing are lit like open ground.
+- Mobs standing on a cut-away roof, or outside the room you're in, are hidden with it, rain doesn't fall around a room, and no block outline floats where blocks are hidden.
+
+## 2.5.0 (Minecraft 26.3)
+
+- The RPG view now works indoors. Under a roof, a floor above you, leaves or behind a hill, everything above your head is cut away, so you see yourself and the room from above, like indoors in the handheld games. The camera no longer jumps in or gets stuck against ceilings. Turn it off with Cut away roofs under Camera > RPG view.
+- Zocular now comes in 14 more languages and follows your Minecraft language: Spanish (Spain and Mexico), Brazilian Portuguese, Italian, French, German, Polish, Russian, Ukrainian, Turkish, Chinese (Simplified and Traditional), Japanese and Korean.
+
+## 2.4.0 (Minecraft 26.3)
+
+- New RPG view (<kbd>0</kbd>): a top-down camera like a handheld RPG. North stays at the top of the screen, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk up, left, down and right on the screen, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. <kbd>[</kbd> and <kbd>]</kbd> turn the camera a quarter at a time, and holding Zoom while you scroll raises or lowers it. Walking under a roof or a tree doesn't make the camera jump in. Height, angle and lens are under Camera > RPG view.
+
 ## 2.3.0 (Minecraft 26.3)
 
 - New League mode (<kbd>=</kbd>): the overhead camera with League-style controls. Right-click somewhere to walk there (hold it to steer), left-click to mine or hit (out of reach, you walk over first), and Shift + right-click to place blocks or open things. <kbd>R</kbd> switches between three cameras: Follow, Free (push the mouse against a screen edge to pan, middle-click brings it back) and Auto-turn (swings round behind the way you walk). A box in the corner shows which camera is on.

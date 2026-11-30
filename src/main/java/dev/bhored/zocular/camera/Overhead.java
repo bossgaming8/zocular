@@ -3,12 +3,15 @@ package dev.bhored.zocular.camera;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.config.ZocularConfig.LeagueCamera;
 import dev.bhored.zocular.util.Motion;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -25,17 +28,27 @@ import org.jspecify.annotations.Nullable;
  * so vanilla's own crosshair pick, reach limit and server checks decide what a click does. Movement keys are
  * turned to match the screen in {@code KeyboardInputMixin}.
  *
+ * <p>The RPG view is the handheld-game version: north stays at the top of the screen, the cursor stays hidden, the
+ * player faces the way they walk and the mouse aims as usual. A roof or a tree between the camera and the player
+ * doesn't pull the camera in; only being inside the ground does.
+ *
  * <p>League mode adds click-to-walk (the player is steered with ordinary movement input, never moved directly) and
  * three cameras: Follow, Free (pan by pushing the mouse to a screen edge) and Auto-turn (swings round behind the
  * way the player walks).
  */
 public final class Overhead {
+	public enum Style {
+		OVERHEAD, LEAGUE, RPG
+	}
+
 	private static final float TURN_STEP = 45.0F;
 	private static final float MIN_DISTANCE = 6.0F;
 	private static final float MAX_DISTANCE = 64.0F;
 	private static final double CURSOR_RANGE = 160.0;
 	private static final double EDGE = 0.02;
 	private static final long STUCK_MS = 1500L;
+	private static final int CEILING_SEARCH = 24;
+	private static final long CUT_LINGER_MS = 400L;
 
 	private float yaw;
 	private float targetYaw;
@@ -45,7 +58,9 @@ public final class Overhead {
 	private @Nullable Vec3 aimPoint;
 	private @Nullable Entity aimEntity;
 
-	private boolean league;
+	private Style style = Style.OVERHEAD;
+	private double cutY = Double.NaN;
+	private long cutSeen;
 	private LeagueCamera camera = LeagueCamera.FOLLOW;
 	private boolean recentering;
 
@@ -55,27 +70,51 @@ public final class Overhead {
 	private double bestDistance;
 	private long lastProgress;
 
-	void start(LocalPlayer player, boolean leagueMode) {
-		// Start looking the way the player was facing, snapped to the nearest turn step.
-		targetYaw = Math.round(player.getYRot() / TURN_STEP) * TURN_STEP;
+	void start(LocalPlayer player, Style newStyle) {
+		if (newStyle == Style.RPG) {
+			// North at the top of the screen, like the handheld games.
+			targetYaw = 180.0F;
+		} else {
+			// Start looking the way the player was facing, snapped to the nearest turn step.
+			targetYaw = Math.round(player.getYRot() / TURN_STEP) * TURN_STEP;
+		}
 		yaw = targetYaw;
-		distance = ZocularConfig.get().overhead.distance;
+		cutY = Double.NaN;
+		distance = newStyle == Style.RPG ? ZocularConfig.get().rpg.distance : ZocularConfig.get().overhead.distance;
 		shownDistance = distance;
 		focus = null;
 		aimPoint = null;
 		aimEntity = null;
-		setLeague(leagueMode);
+		setStyle(newStyle);
 	}
 
-	void setLeague(boolean leagueMode) {
-		league = leagueMode;
+	void setStyle(Style newStyle) {
+		style = newStyle;
 		camera = ZocularConfig.get().overhead.leagueCamera;
 		recentering = false;
 		clearWalk();
 	}
 
+	public Style style() {
+		return style;
+	}
+
 	public boolean isLeague() {
-		return league;
+		return style == Style.LEAGUE;
+	}
+
+	public boolean isRpg() {
+		return style == Style.RPG;
+	}
+
+	/** The height above which the RPG view hides the world (see {@link TerrainCut}), or NaN when nothing is hidden. */
+	public double cutY() {
+		return style == Style.RPG ? cutY : Double.NaN;
+	}
+
+	/** How far the camera is from the player right now. */
+	public float viewDistance() {
+		return shownDistance;
 	}
 
 	public LeagueCamera camera() {
@@ -96,7 +135,8 @@ public final class Overhead {
 	}
 
 	void turn(int steps) {
-		targetYaw += steps * TURN_STEP;
+		// The RPG view keeps the world square to the screen, so it turns a quarter at a time.
+		targetYaw += steps * (style == Style.RPG ? 90.0F : TURN_STEP);
 	}
 
 	/** Moves the camera up or down; scrolling up brings it closer. */
@@ -114,6 +154,8 @@ public final class Overhead {
 
 	Pose update(Minecraft minecraft, LocalPlayer player, float dt, float partialTicks) {
 		ZocularConfig.Overhead config = ZocularConfig.get().overhead;
+		boolean rpg = style == Style.RPG;
+		boolean league = style == Style.LEAGUE;
 		if (league && camera == LeagueCamera.AUTO_TURN) {
 			autoTurn(player, dt);
 		}
@@ -126,23 +168,68 @@ public final class Overhead {
 		} else if (league && camera == LeagueCamera.FREE && !recentering) {
 			focus = focus.add(edgePan(minecraft, dt));
 		} else {
-			focus = focus.lerp(target, Motion.follow(recentering ? 0.12 : 0.06, dt));
+			focus = focus.lerp(target, Motion.follow(recentering || rpg ? 0.12 : 0.06, dt));
 			if (recentering && focus.distanceTo(target) < 0.25) {
 				recentering = false;
 			}
 		}
 
-		float pitch = config.angle;
+		float pitch = rpg ? ZocularConfig.get().rpg.angle : config.angle;
 		Vec3 forward = Vec3.directionFromRotation(pitch, yaw);
 		Vec3 position = focus.subtract(forward.scale(shownDistance));
-		// Don't put the camera inside a hill or a roof; pull it in towards the focus instead.
-		HitResult wall = player.level().clip(new ClipContext(focus, position, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
-		if (wall.getType() != HitResult.Type.MISS) {
-			position = wall.getLocation().add(forward.scale(0.3));
+		if (rpg) {
+			// The RPG camera never moves in. Whatever is in the way (a roof, a floor above, leaves, a hill) is cut
+			// away instead, like indoors in the handheld games.
+			cutY = cutHeight(player, focus, position);
+		} else {
+			// Don't put the camera inside a hill or a roof; pull it in towards the focus instead.
+			HitResult wall = player.level().clip(new ClipContext(focus, position, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+			if (wall.getType() != HitResult.Type.MISS) {
+				position = wall.getLocation().add(forward.scale(0.3));
+			}
 		}
 
-		aim(minecraft, player, position, forward, pitch);
+		if (!rpg) {
+			aim(minecraft, player, position, forward, pitch);
+		}
 		return new Pose(position, yaw, pitch, 0.0F);
+	}
+
+	/**
+	 * Where to cut the world off: just under the first ceiling above the player (a roof, the floor above, leaves),
+	 * or above head height when a hill or a wall stands between the camera and the player. NaN when nothing needs
+	 * cutting. A cut stays a moment after it stops being needed, so walking through a doorway doesn't flicker.
+	 */
+	private double cutHeight(LocalPlayer player, Vec3 focus, Vec3 camera) {
+		if (!ZocularConfig.get().rpg.cutaway) {
+			return Double.NaN;
+		}
+		Level level = player.level();
+		BlockPos feet = player.blockPosition();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		double wanted = Double.NaN;
+		for (int up = 2; up <= CEILING_SEARCH; up++) {
+			pos.set(feet.getX(), feet.getY() + up, feet.getZ());
+			BlockState state = level.getBlockState(pos);
+			if (!state.isAir() && !state.getCollisionShape(level, pos).isEmpty()) {
+				wanted = pos.getY() - 0.02;
+				break;
+			}
+		}
+		if (Double.isNaN(wanted)) {
+			HitResult wall = level.clip(new ClipContext(focus, camera, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+			if (wall.getType() != HitResult.Type.MISS) {
+				wanted = player.getY() + 2.6;
+			}
+		}
+		long now = System.currentTimeMillis();
+		if (!Double.isNaN(wanted)) {
+			cutY = wanted;
+			cutSeen = now;
+		} else if (now - cutSeen > CUT_LINGER_MS) {
+			cutY = Double.NaN;
+		}
+		return cutY;
 	}
 
 	/** Free camera: pushing the mouse against a screen edge slides the camera that way, faster when it is higher. */
