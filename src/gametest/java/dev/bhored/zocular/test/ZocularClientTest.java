@@ -19,8 +19,10 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -377,6 +379,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(TerrainCut.hides(8, -61, 20), "the ground outside the room should be hidden");
 		check(TerrainCut.hides(0, -59, 23), "the wall between the camera and the room should be hidden");
 		context.takeScreenshot("rpg-room");
+		roomBlockEntities(context, world);
 		for (String wall : new String[] {"fill -3 -60 17 3 -58 17", "fill -3 -60 23 3 -58 23", "fill -3 -60 17 -3 -58 23", "fill 3 -60 17 3 -58 23"}) {
 			world.getServer().runCommand(wall + " minecraft:air");
 		}
@@ -413,6 +416,36 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view should be off");
 		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
+	}
+
+	/**
+	 * Chests, beds, signs and modded furniture are drawn apart from the chunk. In the room view the chest in the room
+	 * gets the room's lights like the mobs do, and the chest on the cut-away roof is hidden with the roof.
+	 */
+	private static void roomBlockEntities(ClientGameTestContext context, TestSingleplayerContext world) {
+		BlockPos inside = new BlockPos(-2, -60, 21);
+		BlockPos onRoof = new BlockPos(0, -56, 20);
+		world.getServer().runCommand("setblock -2 -60 21 minecraft:chest");
+		world.getServer().runCommand("setblock 0 -56 20 minecraft:chest");
+		context.waitTicks(30);
+		check(TerrainCut.roomShown(), "the room view should stay on with a chest on the roof");
+		BlockEntityRenderState roomChest = extractBlockEntity(context, inside);
+		check(roomChest != null, "the chest in the room should be drawn");
+		int light = roomChest.lightCoords;
+		check(((light >> 4) & 15) >= 13 && ((light >> 20) & 15) == 15,
+			"the chest in the room should get the room's lights, light " + Integer.toHexString(light));
+		check(extractBlockEntity(context, onRoof) == null, "the chest on the cut-away roof should be hidden with it");
+		world.getServer().runCommand("setblock -2 -60 21 minecraft:air");
+		world.getServer().runCommand("setblock 0 -56 20 minecraft:air");
+	}
+
+	/** What the block entity at this spot would be drawn with this frame, or null when it isn't drawn. */
+	private static BlockEntityRenderState extractBlockEntity(ClientGameTestContext context, BlockPos pos) {
+		return context.computeOnClient(minecraft -> {
+			BlockEntity blockEntity = minecraft.level.getBlockEntity(pos);
+			check(blockEntity != null, "there should be a block entity at " + pos);
+			return minecraft.getBlockEntityRenderDispatcher().tryExtractRenderState(blockEntity, 1.0F, null);
+		});
 	}
 
 	/**
