@@ -19,7 +19,8 @@ public abstract class FogRendererMixin {
 	 * into it. Push the fog out by however far the camera has moved, so the world around the player looks the same.
 	 *
 	 * <p>Inside a room in the RPG view the fog closes in instead, just past the room's far corner, so the world around
-	 * the room fades into the sky and only the room shows, like a house in the handheld games.
+	 * the room fades into the sky and only the room shows, like a house in the handheld games. Underground it closes in
+	 * a little way past the player, so the cave melts into the sky around them.
 	 */
 	@ModifyReturnValue(method = "setupFog", at = @At("RETURN"))
 	private FogData zocular$farViewFog(FogData fog, @Local(argsOnly = true) Camera camera) {
@@ -37,7 +38,7 @@ public abstract class FogRendererMixin {
 			Vec3 position = camera.position();
 			float start = TerrainCut.roomFogStart(position.x, position.y, position.z);
 			fog.environmentalStart = Mth.lerp(fade, fog.environmentalStart, start);
-			fog.environmentalEnd = Mth.lerp(fade, fog.environmentalEnd, start + TerrainCut.FOG_SPAN);
+			fog.environmentalEnd = Mth.lerp(fade, fog.environmentalEnd, start + TerrainCut.roomFogSpan());
 			fog.skyEnd = Mth.lerp(fade, fog.skyEnd, 0.0F);
 			fog.cloudEnd = Mth.lerp(fade, fog.cloudEnd, 0.0F);
 		}

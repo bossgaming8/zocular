@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.2 (Minecraft 26.3)
+
+- Underground, the RPG view now shows only the cave you're in, open at the front like a room and with the lights on, while everything around it fades into the sky. Before, the view sliced the rock flat around you, so ores and other caves showed all around. Ores in your cave's own walls still show, the same as standing there. Turn it off with Room view under Camera > RPG view.
+- With Room view off, the rock the view cuts through underground is drawn as plain stone instead, so ores and other caves stay hidden there too.
+- Mining or placing a block in the room or cave you're in updates the view straight away. Particles in the rock the view hides, like a spawner's flames or the crumbs of a block someone breaks there, are no longer drawn floating in the sky.
+
 ## 2.6.1 (Minecraft 26.3)
 
 - Your character no longer jitters on screen in the cinematic camera, the RPG view or the overhead view when you move fast, like flying straight up in a close shot. These cameras now follow you on the game's own clock, so the picture stays smooth at any frame rate.

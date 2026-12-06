@@ -26,6 +26,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -70,6 +71,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 			shoulder(context, input);
 			overhead(context, input, world);
 			rpg(context, input, world);
+			rpgCave(context, input, world);
 			league(context, input, world);
 			hudEditor(context, input);
 			settingsPages(context, "ingame");
@@ -420,6 +422,93 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.waitTicks(3);
 		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view should be off");
 		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
+	}
+
+	/**
+	 * Underground the RPG view's cut goes through rock. A block of deepslate with a cave carved in it, too big to count
+	 * as a room: a cavern with a raised corner, a step, two pillars and a lower bit of ceiling, and two long tunnels.
+	 * Next to it a second cave that doesn't join it, and ores in the rock around, some right where the cut goes.
+	 */
+	private static void rpgCave(ClientGameTestContext context, TestInput input, TestSingleplayerContext world) {
+		world.getServer().runCommand("gamemode creative @a");
+		world.getServer().runCommand("tp @p 80.5 -20 2.5 180 0");
+		context.waitTicks(20);
+		world.getConnection().waitForChunksRender();
+		for (int y = -61; y <= -30; y += 3) {
+			world.getServer().runCommand("fill 32 " + y + " -48 128 " + Math.min(y + 2, -30) + " 48 minecraft:deepslate");
+		}
+		for (String cave : new String[] {"70 -60 -8 90 -55 8", "79 -60 -45 81 -58 -9", "91 -60 1 125 -59 2", "93 -58 -14 98 -54 -9",
+				"86 -58 10 89 -54 12"}) {
+			world.getServer().runCommand("fill " + cave + " minecraft:air");
+		}
+		for (String rock : new String[] {"70 -60 -8 74 -59 -4", "86 -60 4 90 -60 8", "76 -55 -8 84 -55 -6", "82 -60 -2 83 -55 -1", "75 -60 3 75 -55 3"}) {
+			world.getServer().runCommand("fill " + rock + " minecraft:deepslate");
+		}
+		for (String block : new String[] {"68 -55 0 deepslate_diamond_ore", "69 -55 -6 deepslate_diamond_ore", "92 -55 3 deepslate_gold_ore",
+				"91 -55 8 deepslate_redstone_ore", "78 -55 -12 deepslate_iron_ore", "79 -55 -11 deepslate_iron_ore", "86 -55 12 deepslate_lapis_ore",
+				"72 -55 11 deepslate_redstone_ore", "68 -55 -3 deepslate_diamond_ore", "92 -55 -5 deepslate_gold_ore",
+				"77 -55 10 deepslate_diamond_ore", "84 -55 11 deepslate_iron_ore", "86 -58 -9 deepslate_iron_ore", "85 -61 -9 deepslate_diamond_ore", "77 -60 -3 torch",
+				"88 -59 6 torch", "80 -60 -30 torch", "89 -60 -6 chest"}) {
+			world.getServer().runCommand("setblock " + block);
+		}
+		world.getServer().runCommand("summon minecraft:pig 76.5 -60 5.5 {NoAI:1b,Tags:[\"zocular_cave\"]}");
+		world.getServer().runCommand("tp @p 80.5 -60 2.5 180 0");
+		context.waitTicks(40);
+		world.getConnection().waitForChunksRender();
+
+		input.pressKey(Keybinds.RPG);
+		context.waitTicks(60);
+		world.getConnection().waitForChunksRender();
+		check(TerrainCut.caveShown(), "underground, in a cave too big to be a room, only the cave around the player should show");
+		check(!TerrainCut.hides(80, -61, 2) && !TerrainCut.hides(86, -58, -9), "the cave's floor and the ore in its back wall should stay");
+		check(TerrainCut.hides(68, -55, 0) && TerrainCut.hides(77, -55, 10), "the ores in the rock around the cave should be hidden");
+		check(TerrainCut.hides(95, -55, -11) && TerrainCut.hides(87, -56, 11), "caves that don't join the player's should be hidden");
+		BlockState diamond = Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState();
+		BlockState iron = Blocks.DEEPSLATE_IRON_ORE.defaultBlockState();
+		check(TerrainCut.drawn(85, -61, -9, diamond).is(Blocks.DEEPSLATE), "an ore only touching the cave at a corner should be drawn as plain rock");
+		check(TerrainCut.drawn(86, -58, -9, iron) == iron, "an ore in the cave's wall should still show");
+		context.takeScreenshot("rpg-cave");
+
+		// Digging on: the rock at the end of a freshly dug tunnel shows straight away, not a hole into the sky.
+		check(TerrainCut.hides(67, -60, 1), "rock three blocks into the wall should be hidden");
+		world.getServer().runCommand("fill 68 -60 1 69 -59 2 minecraft:air");
+		context.waitTicks(10);
+		check(!TerrainCut.hides(67, -60, 1), "the rock at the end of a freshly dug tunnel should show");
+		world.getServer().runCommand("time set 18000");
+		context.waitTicks(10);
+		context.takeScreenshot("rpg-cave-night");
+		world.getServer().runCommand("time set 6000");
+		context.runOnClient(minecraft -> CameraControl.get().overhead().scroll(-4.0));
+		context.waitTicks(60);
+		world.getConnection().waitForChunksRender();
+		context.takeScreenshot("rpg-cave-far");
+		context.runOnClient(minecraft -> CameraControl.get().overhead().scroll(4.0));
+		context.waitTicks(60);
+
+		ZocularConfig.Rpg config = ZocularConfig.get().rpg;
+		try {
+			config.rooms = false;
+			context.waitTicks(30);
+			world.getConnection().waitForChunksRender();
+			check(TerrainCut.lidShown() && !TerrainCut.roomShown(), "with the room view off the cut rock should be one plain lid");
+			check(TerrainCut.drawn(68, -55, 0, diamond).is(Blocks.DEEPSLATE), "an ore in the lid should be drawn as plain rock");
+			check(TerrainCut.drawn(87, -55, 11, Blocks.AIR.defaultBlockState()).is(Blocks.DEEPSLATE), "the lid should close over the other cave");
+			check(TerrainCut.drawn(80, -55, 2, Blocks.AIR.defaultBlockState()).isAir(), "the lid should leave the player's own cave open");
+			context.takeScreenshot("rpg-cave-rooms-off");
+		} finally {
+			config.rooms = true;
+		}
+		context.waitTicks(30);
+
+		input.holdKeyFor(options -> options.keyUp, 70);
+		context.waitTicks(30);
+		world.getConnection().waitForChunksRender();
+		check(TerrainCut.caveShown(), "walking into the tunnel should keep the cave view");
+		context.takeScreenshot("rpg-cave-tunnel");
+
+		input.pressKey(Keybinds.RPG);
+		context.waitTicks(3);
+		world.getServer().runCommand("kill @e[tag=zocular_cave]");
 	}
 
 	/**
