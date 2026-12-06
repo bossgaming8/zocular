@@ -7,6 +7,7 @@
 		"BlockOutlineMixin",
 		"CameraMixin",
 		"ChunkRegionCutMixin",
+		"ClientLevelCutMixin",
 		"EntityCullingCutMixin",
 		"EntityRenderDispatcherMixin",
 		"EntityRendererLightMixin",
@@ -16,6 +17,7 @@
 		"LivingEntityRendererMixin",
 		"MinecraftMixin",
 		"MouseHandlerMixin",
+		"ParticleCutMixin",
 		"SodiumSliceCutMixin",
 		"WeatherEffectRendererMixin"
 	],

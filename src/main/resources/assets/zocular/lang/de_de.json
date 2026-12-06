@@ -177,7 +177,7 @@
 	"zocular.option.rpg.cutaway": "Dächer ausblenden",
 	"zocular.option.rpg.cutaway.desc": "In Gebäuden, unter Bäumen oder hinter einem Hügel wird alles über deinem Kopf ausgeblendet, damit du dich und den Raum weiter siehst, wie drinnen in Handheld-Spielen.",
 	"zocular.option.rpg.rooms": "Raumansicht",
-	"zocular.option.rpg.rooms.desc": "In einem geschlossenen Raum wird nur der Raum gezeigt, vorne offen wie ein Puppenhaus, und alles drumherum verschwindet im Himmel, wie beim Betreten eines Hauses in Handheld-Spielen. Funktioniert zusammen mit „Dächer ausblenden“.",
+	"zocular.option.rpg.rooms.desc": "In einem geschlossenen Raum wird nur der Raum gezeigt, vorne offen wie ein Puppenhaus, und alles drumherum verschwindet im Himmel, wie beim Betreten eines Hauses in Handheld-Spielen. Unter Tage wird die Höhle um dich herum genauso gezeigt. Funktioniert zusammen mit „Dächer ausblenden“.",
 	"zocular.option.third_person.shoulder": "Schulteransicht",
 	"zocular.option.third_person.shoulder.desc": "Setzt die Third-Person-Kamera über eine Schulter. Die Taste „Schulter wechseln“ schaltet das durch.",
 	"zocular.option.third_person.shoulder_offset": "Schulterversatz",
