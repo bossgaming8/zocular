@@ -178,6 +178,8 @@
 	"zocular.option.rpg.cutaway.desc": "在室内、树下或山丘后面时，头顶以上的一切都会被隐藏，让你依然能看到自己和房间，就像掌机游戏里的室内一样。",
 	"zocular.option.rpg.rooms": "房间视图",
 	"zocular.option.rpg.rooms.desc": "在封闭的房间里只显示房间本身，前面像玩偶屋一样敞开，四周融入天空，就像在掌机游戏里走进房子一样。在地下，你周围的洞穴也会这样显示。需配合“隐藏屋顶”使用。",
+	"zocular.option.rpg.outline": "描边瞄准目标",
+	"zocular.option.rpg.outline.desc": "RPG 视角没有准星，所以你瞄准的生物、玩家或物体会显示白色描边。只有在够得着的距离内才会显示。",
 	"zocular.option.third_person.shoulder": "肩后视角",
 	"zocular.option.third_person.shoulder.desc": "将第三人称镜头移到一侧肩膀上方。“切换肩后视角”键可循环切换。",
 	"zocular.option.third_person.shoulder_offset": "肩后偏移",

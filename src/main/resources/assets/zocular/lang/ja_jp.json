@@ -178,6 +178,8 @@
 	"zocular.option.rpg.cutaway.desc": "屋内や木の下、丘の後ろにいるとき、頭より上にあるものをすべて隠して、自分と部屋が見えるようにします。携帯ゲーム機の屋内シーンのような見た目になります。",
 	"zocular.option.rpg.rooms": "部屋ビュー",
 	"zocular.option.rpg.rooms.desc": "閉じた部屋の中では部屋だけが表示され、手前はドールハウスのように開き、周りは空に溶け込みます。携帯ゲーム機のゲームで家に入ったときのような見え方です。地下では、周りの洞窟も同じように表示されます。「屋根を消す」と一緒に使います。",
+	"zocular.option.rpg.outline": "狙っている相手を縁取る",
+	"zocular.option.rpg.outline.desc": "RPG視点には照準がないため、狙っているモブやプレイヤー、物に白い輪郭が付きます。攻撃が届く距離にあるときだけ表示されます。",
 	"zocular.option.third_person.shoulder": "肩越し視点",
 	"zocular.option.third_person.shoulder.desc": "三人称カメラを片方の肩越しに移動します。「肩越し視点の切り替え」キーで順に切り替わります。",
 	"zocular.option.third_person.shoulder_offset": "肩越しのずらし幅",

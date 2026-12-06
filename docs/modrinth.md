@@ -38,7 +38,7 @@ Press **F4** to fly the camera anywhere while your character waits where you lef
 In freecam, **left-click** to drop keyframes along a route and **right-click** to play them back as one smooth shot. The camera follows a spline at an even speed with gentle easing, which makes it easy to film build tours and trailers.
 
 ### RPG view
-Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it. Indoors, the roof is cut away, and inside a closed room only the room is shown, open at the front like a doll's house with the lights on, like walking into a house in the handheld games.
+Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you, and whatever you're aiming at gets a white outline. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it. Indoors, the roof is cut away, and inside a closed room only the room is shown, open at the front like a doll's house with the lights on, like walking into a house in the handheld games.
 
 Playing **Cobblemon**? Zocular runs alongside it on Fabric 1.21.1, and the RPG view gives your adventure the top-down look of the handheld games.
 

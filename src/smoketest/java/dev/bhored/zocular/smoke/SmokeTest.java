@@ -3,6 +3,7 @@ package dev.bhored.zocular.smoke;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.TargetOutline;
 import dev.bhored.zocular.camera.TerrainCut;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.config.ZocularConfig;
@@ -29,6 +30,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -323,6 +326,27 @@ public final class SmokeTest implements ClientModInitializer {
 			check(Math.abs(Mth.wrapDegrees(yaw - 270.0F)) < 3.0F, "] turns the RPG camera a quarter, yaw " + yaw);
 		});
 		step(40, "turn back", minecraft -> press(Keybinds.ROLL_LEFT));
+		// No crosshair in the RPG view, so the mob you're aiming at gets a white outline instead.
+		step(10, "target pig", minecraft -> {
+			command(minecraft, "tp @p ~ ~ ~ 180 30");
+			command(minecraft, "summon minecraft:pig ~ ~ ~-2 {NoAI:1b,Tags:[\"zocular_target\"]}");
+		});
+		step(0, "target outlined", minecraft -> {
+			Entity pig = minecraft.crosshairPickEntity;
+			check(pig instanceof Pig, "the player aims at the test pig, got " + pig);
+			check(pig != null && minecraft.shouldEntityAppearGlowing(pig), "the pig being aimed at gets an outline");
+			check(pig != null && TargetOutline.color(pig, pig.getTeamColor()) == TargetOutline.WHITE, "the outline is white");
+			ZocularConfig.get().rpg.outline = false;
+			check(pig != null && !minecraft.shouldEntityAppearGlowing(pig), "with Outline your target off there is no outline");
+			ZocularConfig.get().rpg.outline = true;
+		});
+		shot("rpg-target-outline");
+		step(5, "invisible pig", minecraft -> command(minecraft, "effect give @e[tag=zocular_target] minecraft:invisibility 30 0 true"));
+		step(0, "invisible not outlined", minecraft -> {
+			Entity pig = minecraft.crosshairPickEntity;
+			check(pig instanceof Pig && !minecraft.shouldEntityAppearGlowing(pig), "an invisible mob is not outlined");
+		});
+		step(2, "target gone", minecraft -> command(minecraft, "kill @e[tag=zocular_target]"));
 		step(5, "rpg off", minecraft -> press(Keybinds.RPG));
 		step(0, "rpg gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view is off"));
 
