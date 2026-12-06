@@ -177,7 +177,7 @@
 	"zocular.option.rpg.cutaway": "Remover telhados",
 	"zocular.option.rpg.cutaway.desc": "Em ambientes fechados, sob árvores ou atrás de uma colina, tudo acima da sua cabeça fica oculto para você continuar vendo a si mesmo e o cômodo, como nos interiores dos jogos de portátil.",
 	"zocular.option.rpg.rooms": "Visão de cômodo",
-	"zocular.option.rpg.rooms.desc": "Dentro de um cômodo fechado, só o cômodo aparece, aberto na frente como uma casa de bonecas, e todo o resto se dissolve no céu, como ao entrar numa casa nos jogos de console portátil. Funciona junto com \"Remover telhados\".",
+	"zocular.option.rpg.rooms.desc": "Dentro de um cômodo fechado, só o cômodo aparece, aberto na frente como uma casa de bonecas, e todo o resto se dissolve no céu, como ao entrar numa casa nos jogos de console portátil. No subsolo, a caverna ao seu redor aparece do mesmo jeito. Funciona junto com \"Remover telhados\".",
 	"zocular.option.third_person.shoulder": "Vista sobre o ombro",
 	"zocular.option.third_person.shoulder.desc": "Coloca a câmera em terceira pessoa sobre um dos ombros. A tecla Trocar de ombro alterna esta opção.",
 	"zocular.option.third_person.shoulder_offset": "Deslocamento lateral",
