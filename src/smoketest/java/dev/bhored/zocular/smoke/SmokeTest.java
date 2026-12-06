@@ -17,16 +17,22 @@ import java.util.function.Consumer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -254,6 +260,27 @@ public final class SmokeTest implements ClientModInitializer {
 			check(TerrainCut.hides(x, y + 1, z + 3), "the wall between the camera and the room is hidden");
 		});
 		shot("rpg-room");
+		// Chests, beds and modded furniture are drawn apart from the chunk: the one in the room gets the room's
+		// lights, the one on the cut-away roof is hidden with it.
+		step(5, "chests", minecraft -> {
+			command(minecraft, "setblock ~-2 ~ ~1 minecraft:chest");
+			command(minecraft, "setblock ~ ~4 ~ minecraft:chest");
+		});
+		step(30, "chest light", minecraft -> {
+			BlockPos feet = minecraft.player.blockPosition();
+			Drawn room = draw(minecraft, feet.offset(-2, 0, 1));
+			Drawn roof = draw(minecraft, feet.above(4));
+			check(TerrainCut.roomShown(), "the room view stays on with a chest on the roof");
+			check(room.found && roof.found, "both test chests are there");
+			check(room.vertices > 0, "the chest in the room is drawn");
+			check(((room.light >> 4) & 15) >= 13 && ((room.light >> 20) & 15) == 15,
+				"the chest in the room gets the room's lights, light " + Integer.toHexString(room.light));
+			check(roof.vertices == 0, "the chest on the cut-away roof is hidden with it, drew " + roof.vertices + " vertices");
+		});
+		step(5, "chests off", minecraft -> {
+			command(minecraft, "setblock ~-2 ~ ~1 minecraft:air");
+			command(minecraft, "setblock ~ ~4 ~ minecraft:air");
+		});
 		step(5, "walls off", minecraft -> {
 			for (String wall : new String[] {"fill ~-3 ~ ~-3 ~3 ~2 ~-3", "fill ~-3 ~ ~3 ~3 ~2 ~3", "fill ~-3 ~ ~-3 ~-3 ~2 ~3", "fill ~3 ~ ~-3 ~3 ~2 ~3"}) {
 				command(minecraft, wall + " minecraft:air");
@@ -326,6 +353,60 @@ public final class SmokeTest implements ClientModInitializer {
 	// Sets our binding directly: in 1.21.1 a key shared with a vanilla binding (Zoom's C) may only reach that one.
 	private static void hold(KeyMapping mapping, boolean down) {
 		mapping.setDown(down);
+	}
+
+	/** Draws the block entity at this spot into a recorder: how many vertices it drew, and with what light. */
+	private static Drawn draw(Minecraft minecraft, BlockPos pos) {
+		Drawn drawn = new Drawn();
+		BlockEntity blockEntity = minecraft.level.getBlockEntity(pos);
+		drawn.found = blockEntity != null;
+		if (blockEntity != null) {
+			minecraft.getBlockEntityRenderDispatcher().render(blockEntity, 1.0F, new PoseStack(), drawn);
+		}
+		return drawn;
+	}
+
+	private static final class Drawn implements MultiBufferSource, VertexConsumer {
+		boolean found;
+		int vertices;
+		int light = -1;
+
+		@Override
+		public VertexConsumer getBuffer(RenderType type) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer addVertex(float x, float y, float z) {
+			vertices++;
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv(float u, float v) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv1(int u, int v) {
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setUv2(int u, int v) {
+			light = u | v << 16;
+			return this;
+		}
+
+		@Override
+		public VertexConsumer setNormal(float x, float y, float z) {
+			return this;
+		}
 	}
 
 	private static double cameraDistance(Minecraft minecraft) {

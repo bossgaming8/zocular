@@ -55,6 +55,8 @@ public final class Overhead {
 	private float distance;
 	private float shownDistance;
 	private @Nullable Vec3 focus;
+	/** Where the focus was headed last frame, so the easing knows how the player moved (see Motion#trail). */
+	private @Nullable Vec3 lastTarget;
 	private @Nullable Vec3 aimPoint;
 	private @Nullable Entity aimEntity;
 
@@ -83,6 +85,7 @@ public final class Overhead {
 		distance = newStyle == Style.RPG ? ZocularConfig.get().rpg.distance : ZocularConfig.get().overhead.distance;
 		shownDistance = distance;
 		focus = null;
+		lastTarget = null;
 		aimPoint = null;
 		aimEntity = null;
 		setStyle(newStyle);
@@ -152,7 +155,11 @@ public final class Overhead {
 		return aimPoint;
 	}
 
-	Pose update(Minecraft minecraft, LocalPlayer player, float dt, float partialTicks) {
+	/**
+	 * @param dt      real seconds since the last frame, for what the player drives (turning, zooming, edge panning)
+	 * @param worldDt game seconds since the last frame, for following the player (see CameraControl#worldSeconds)
+	 */
+	Pose update(Minecraft minecraft, LocalPlayer player, float dt, float worldDt, float partialTicks) {
 		ZocularConfig.Overhead config = ZocularConfig.get().overhead;
 		boolean rpg = style == Style.RPG;
 		boolean league = style == Style.LEAGUE;
@@ -163,12 +170,14 @@ public final class Overhead {
 		shownDistance += (distance - shownDistance) * (float) Motion.follow(0.1, dt);
 
 		Vec3 target = player.getPosition(partialTicks).add(0.0, 1.0, 0.0);
+		Vec3 previousTarget = lastTarget != null ? lastTarget : target;
+		lastTarget = target;
 		if (focus == null) {
 			focus = target;
 		} else if (league && camera == LeagueCamera.FREE && !recentering) {
 			focus = focus.add(edgePan(minecraft, dt));
 		} else {
-			focus = focus.lerp(target, Motion.follow(recentering || rpg ? 0.12 : 0.06, dt));
+			focus = Motion.trail(focus, previousTarget, target, recentering || rpg ? 0.12 : 0.06, worldDt);
 			if (recentering && focus.distanceTo(target) < 0.25) {
 				recentering = false;
 			}

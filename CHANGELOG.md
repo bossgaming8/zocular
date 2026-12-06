@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.1 (Minecraft 1.21.1)
+
+- Your character no longer jitters on screen in the cinematic camera, the RPG view or the overhead view when you move fast, like flying straight up in a close shot. These cameras now follow you on the game's own clock, so the picture stays smooth at any frame rate.
+- With Entity Culling installed, mobs, NPCs, chests and modded blocks like furniture no longer vanish in the RPG view when the roof is cut away. Entity Culling still counted the hidden roof as a wall.
+- Chests, beds, signs and modded furniture in a room now get the room's lights instead of staying dark, and the ones on a cut-away roof or upper floor are hidden with it instead of floating in the sky.
+
 ## 2.6.0 (Minecraft 1.21.1)
 
 - New room view for the RPG view. Step inside a closed room and only the room is drawn, open at the front like a doll's house and with the lights on, while everything around it fades into the sky, like walking into a house in the handheld games. Walk back out and the world comes back. Turn it off with Room view under Camera > RPG view.

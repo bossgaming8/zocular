@@ -131,16 +131,27 @@ public final class TerrainCut {
 
 	/** An entity's packed light, brightened the same way as the room it stands in. */
 	public static int entityLight(Entity entity, int packed) {
+		return packedLight(entity.getBlockX(), entity.getBlockY(), entity.getBlockZ(), packed);
+	}
+
+	/** The packed light of a block drawn apart from the chunk (a chest, a bed, modded furniture), lit like the room. */
+	public static int blockLight(BlockPos pos, int packed) {
+		return packedLight(pos.getX(), pos.getY(), pos.getZ(), packed);
+	}
+
+	private static int packedLight(int x, int y, int z, int packed) {
 		Cut cut = current;
 		if (cut == null || cut.room == null) {
 			return packed;
 		}
-		int x = entity.getBlockX();
-		int y = entity.getBlockY();
-		int z = entity.getBlockZ();
 		int block = light(false, x, y, z, (packed >> 4) & 15);
 		int sky = light(true, x, y, z, (packed >> 20) & 15);
 		return block << 4 | sky << 20;
+	}
+
+	/** True for a block drawn apart from the chunk that sits where the cutaway hides the blocks. */
+	public static boolean hidesBlock(BlockPos pos) {
+		return hides(pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	public static boolean active() {

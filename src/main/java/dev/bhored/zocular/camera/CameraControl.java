@@ -60,6 +60,8 @@ public final class CameraControl {
 	private float roll;
 	private boolean levellingRoll;
 	private long lastFrame;
+	private @Nullable Entity clockEntity;
+	private double lastWorldTicks;
 
 	private CameraControl() {
 	}
@@ -175,15 +177,45 @@ public final class CameraControl {
 
 		Zoom.update(minecraft, dt);
 		updateCulling(minecraft);
+		float worldDt = worldSeconds(minecraft, partialTicks, dt);
 		if (mode == Mode.NONE || owner == null || minecraft.level == null) {
 			return null;
 		}
 
 		if (mode == Mode.OVERHEAD) {
-			return overhead.update(minecraft, owner, dt, partialTicks);
+			return overhead.update(minecraft, owner, dt, worldDt, partialTicks);
 		}
 		updateRoll(dt);
-		return mode == Mode.FREECAM ? freecamPose(minecraft, dt, partialTicks) : cinematicPose(minecraft, camera, dt, partialTicks);
+		return mode == Mode.FREECAM ? freecamPose(minecraft, dt, partialTicks) : cinematicPose(minecraft, camera, dt, worldDt, partialTicks);
+	}
+
+	/**
+	 * How much game time has passed since the last frame, in seconds, read off the clock the player is drawn by:
+	 * their tick count plus the partial tick. A camera that follows the player has to be eased on this clock.
+	 *
+	 * <p>The time between frames is measured at a different moment of the frame than the partial tick (before or
+	 * after the client tick and the wait for the screen), and the two drift apart by a few milliseconds from frame to
+	 * frame. A camera eased on frame time therefore trails a moving player by a gap that changes every frame, and the
+	 * player shivers on screen; the faster they move and the closer the shot, the worse it looks (flying straight up
+	 * in a close-up was the worst case players saw).
+	 */
+	private float worldSeconds(Minecraft minecraft, float partialTicks, float frameDt) {
+		Entity entity = owner;
+		if (entity == null || minecraft.level == null) {
+			clockEntity = null;
+			return frameDt;
+		}
+		double ticks = entity.tickCount + (double) partialTicks;
+		double elapsed = ticks - lastWorldTicks;
+		boolean sameClock = entity == clockEntity;
+		clockEntity = entity;
+		lastWorldTicks = ticks;
+		if (!sameClock || elapsed < 0.0 || elapsed > 10.0) {
+			// A new player (joined, respawned) or a long stall: nothing to measure against this frame.
+			return frameDt;
+		}
+		double seconds = elapsed * minecraft.level.tickRateManager().millisecondsPerTick() / 1000.0;
+		return (float) Math.min(seconds, 0.1);
 	}
 
 	private Pose freecamPose(Minecraft minecraft, float dt, float partialTicks) {
@@ -205,8 +237,8 @@ public final class CameraControl {
 		return new Pose(freecam.position(), freecam.yaw(), freecam.pitch(), roll);
 	}
 
-	private Pose cinematicPose(Minecraft minecraft, Camera camera, float dt, float partialTicks) {
-		Pose shot = director.update(minecraft.level, owner, dt, partialTicks).withRoll(roll);
+	private Pose cinematicPose(Minecraft minecraft, Camera camera, float dt, float worldDt, float partialTicks) {
+		Pose shot = director.update(minecraft.level, owner, worldDt, partialTicks).withRoll(roll);
 		float seconds = ZocularConfig.get().cinematic.transitionMs / 1000.0F;
 		float step = seconds <= 0.0F ? 1.0F : dt / seconds;
 
