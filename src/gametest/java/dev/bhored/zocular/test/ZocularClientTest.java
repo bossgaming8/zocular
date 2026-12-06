@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.TargetOutline;
 import dev.bhored.zocular.camera.TerrainCut;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.config.Settings;
@@ -21,6 +22,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -413,11 +416,58 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(Math.abs(Mth.wrapDegrees(turned - 270.0F)) < 3.0F, "] should turn the RPG camera a quarter, yaw " + turned);
 		input.pressKey(Keybinds.ROLL_LEFT);
 		context.waitTicks(40);
+		targetOutline(context, world);
 
 		input.pressKey(Keybinds.RPG);
 		context.waitTicks(3);
 		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view should be off");
 		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
+	}
+
+	/**
+	 * The RPG view has no crosshair, so the mob the player is aiming at gets a white outline: only while it is in
+	 * reach, never while it is invisible, and not with the setting off.
+	 */
+	private static void targetOutline(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("tp @p 0.5 -60 20.5 180 30");
+		world.getServer().runCommand("summon minecraft:pig 0.5 -60 18.5 {NoAI:1b,Tags:[\"zocular_target\"]}");
+		ZocularConfig.Rpg config = ZocularConfig.get().rpg;
+		try {
+			context.waitTicks(10);
+			check(context.computeOnClient(minecraft -> minecraft.crosshairPickEntity instanceof Pig), "the player should be aiming at the test pig");
+			int aimed = outlineColor(context);
+			check(aimed == TargetOutline.WHITE, "the pig being aimed at should get a white outline, got " + Integer.toHexString(aimed));
+			context.takeScreenshot("rpg-target-outline");
+
+			config.outline = false;
+			check(outlineColor(context) == 0, "with Outline your target off the pig should have no outline");
+			config.outline = true;
+
+			world.getServer().runCommand("effect give @e[tag=zocular_target] minecraft:invisibility 30 0 true");
+			context.waitTicks(5);
+			check(outlineColor(context) == 0, "an invisible mob must not be outlined");
+			world.getServer().runCommand("effect clear @e[tag=zocular_target]");
+
+			world.getServer().runCommand("tp @e[tag=zocular_target] 0.5 -60 12.5");
+			context.waitTicks(5);
+			check(outlineColor(context) == 0, "a mob out of reach should not be outlined");
+		} finally {
+			config.outline = true;
+			world.getServer().runCommand("kill @e[tag=zocular_target]");
+			context.waitTicks(2);
+		}
+	}
+
+	/** The outline colour the test pig gets in its render state this frame (0 for none). */
+	private static int outlineColor(ClientGameTestContext context) {
+		return context.computeOnClient(minecraft -> {
+			for (Entity entity : minecraft.level.entitiesForRendering()) {
+				if (entity instanceof Pig) {
+					return minecraft.getEntityRenderDispatcher().getRenderer(entity).createRenderState(entity, 1.0F).outlineColor;
+				}
+			}
+			throw new AssertionError("the test pig should be there");
+		});
 	}
 
 	/**

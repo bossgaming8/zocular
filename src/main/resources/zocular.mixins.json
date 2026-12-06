@@ -11,6 +11,7 @@
 		"EntityCullingCutMixin",
 		"EntityRenderDispatcherMixin",
 		"EntityRendererLightMixin",
+		"EntityRendererOutlineMixin",
 		"FogRendererMixin",
 		"GameRendererMixin",
 		"KeyboardInputMixin",

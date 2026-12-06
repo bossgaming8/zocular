@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.0 (Minecraft 1.21.11)
+
+- The RPG view has no crosshair, so the mob, player or thing you're aiming at now gets a white outline, the same outline as the Glowing effect. It only shows when it's close enough to hit, and never on anyone who's invisible. Turn it off with Outline your target under Camera > RPG view.
+
 ## 2.6.2 (Minecraft 1.21.11)
 
 - Underground, the RPG view now shows only the cave you're in, open at the front like a room and with the lights on, while everything around it fades into the sky. Before, the view sliced the rock flat around you, so ores and other caves showed all around. Ores in your cave's own walls still show, the same as standing there. Turn it off with Room view under Camera > RPG view.

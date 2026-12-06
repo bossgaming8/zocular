@@ -163,6 +163,7 @@ public final class ZocularConfig {
 		public float fov = 45.0F;
 		public boolean cutaway = true;
 		public boolean rooms = true;
+		public boolean outline = true;
 	}
 
 	public static final class Roll {

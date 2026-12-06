@@ -178,6 +178,8 @@
 	"zocular.option.rpg.cutaway.desc": "Dentro de edificios, bajo árboles o detrás de una colina, se oculta todo lo que hay por encima de tu cabeza para que sigas viéndote a ti y la habitación, como en los interiores de los juegos de consola portátil.",
 	"zocular.option.rpg.rooms": "Vista de habitación",
 	"zocular.option.rpg.rooms.desc": "Dentro de una habitación cerrada solo se ve la habitación, abierta por delante como una casa de muñecas, y todo lo demás se funde con el cielo, como al entrar en una casa en los juegos de consola portátil. Bajo tierra, la cueva a tu alrededor se ve de la misma forma. Funciona junto con «Quitar techos».",
+	"zocular.option.rpg.outline": "Resaltar tu objetivo",
+	"zocular.option.rpg.outline.desc": "La vista RPG no tiene punto de mira, así que la criatura, el jugador o la cosa a la que apuntas recibe un contorno blanco en su lugar. Solo aparece cuando está a tu alcance.",
 	"zocular.option.third_person.shoulder": "Vista sobre el hombro",
 	"zocular.option.third_person.shoulder.desc": "Coloca la cámara en tercera persona sobre un hombro. La tecla Cambiar de hombro va alternando esta opción.",
 	"zocular.option.third_person.shoulder_offset": "Desplazamiento lateral",

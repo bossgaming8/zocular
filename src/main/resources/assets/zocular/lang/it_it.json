@@ -178,6 +178,8 @@
 	"zocular.option.rpg.cutaway.desc": "All'interno, sotto gli alberi o dietro una collina, tutto ciò che sta sopra la tua testa viene nascosto, così continui a vedere te stesso e la stanza, come negli interni dei giochi per console portatili.",
 	"zocular.option.rpg.rooms": "Vista stanza",
 	"zocular.option.rpg.rooms.desc": "Dentro una stanza chiusa si vede solo la stanza, aperta davanti come una casa delle bambole, e tutto intorno svanisce nel cielo, come quando entri in una casa nei giochi per console portatili. Sottoterra, la grotta intorno a te si vede allo stesso modo. Funziona insieme a «Rimuovi i tetti».",
+	"zocular.option.rpg.outline": "Contorno del bersaglio",
+	"zocular.option.rpg.outline.desc": "La visuale RPG non ha il mirino, quindi la creatura, il giocatore o l'oggetto che stai mirando riceve un contorno bianco al suo posto. Compare solo quando il bersaglio è a portata.",
 	"zocular.option.third_person.shoulder": "Visuale sopra la spalla",
 	"zocular.option.third_person.shoulder.desc": "Sposta la telecamera in terza persona sopra una spalla. Il tasto Cambia spalla scorre tra le opzioni.",
 	"zocular.option.third_person.shoulder_offset": "Spostamento laterale",

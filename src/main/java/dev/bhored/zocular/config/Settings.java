@@ -192,6 +192,7 @@ public final class Settings {
 			slider("rpg.fov", 10.0F, 90.0F, 1.0F, format("degrees", "%.0f"), c -> c.rpg.fov, (c, v) -> c.rpg.fov = v),
 			toggle("rpg.cutaway", c -> c.rpg.cutaway, (c, v) -> c.rpg.cutaway = v),
 			toggle("rpg.rooms", c -> c.rpg.rooms, (c, v) -> c.rpg.rooms = v),
+			toggle("rpg.outline", c -> c.rpg.outline, (c, v) -> c.rpg.outline = v),
 			new Note("camera.rpg", () -> new Object[] {
 				keyName(Keybinds.RPG), moveKeys(), keyName(Keybinds.ROLL_LEFT), keyName(Keybinds.ROLL_RIGHT), keyName(Keybinds.ZOOM)
 			}),
