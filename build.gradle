@@ -40,6 +40,11 @@ dependencies {
 
 	compileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 	localRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	// -PtestMods=<jar>;<jar> runs the game with other mods too, e.g. Entity Culling for the RPG view's check.
+	if (project.hasProperty('testMods')) {
+		localRuntime files(project.property('testMods').toString().split(';'))
+	}
 }
 
 processResources {

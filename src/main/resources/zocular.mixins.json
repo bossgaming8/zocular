@@ -3,9 +3,11 @@
 	"package": "dev.bhored.zocular.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"BlockEntityCutMixin",
 		"BlockOutlineMixin",
 		"CameraMixin",
 		"ChunkRegionCutMixin",
+		"EntityCullingCutMixin",
 		"EntityRenderDispatcherMixin",
 		"EntityRendererLightMixin",
 		"FogRendererMixin",
