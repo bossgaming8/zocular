@@ -17,7 +17,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
  * it. Push the fog out by however far the camera has moved, so the world around the player looks the same.
  *
  * <p>Inside a room in the RPG view the fog closes in instead, just past the room's far corner, so the world around the
- * room fades into the sky and only the room shows, like a house in the handheld games.
+ * room fades into the sky and only the room shows, like a house in the handheld games. Underground it closes in a
+ * little way past the player, so the cave melts into the sky around them.
  */
 @Mixin(FogRenderer.class)
 public abstract class FogRendererMixin {
@@ -40,7 +41,7 @@ public abstract class FogRendererMixin {
 		if (fade <= 0.0F) {
 			return end;
 		}
-		return Mth.lerp(fade, end, mode == FogRenderer.FogMode.FOG_SKY ? 0.0F : roomStart(camera) + TerrainCut.FOG_SPAN);
+		return Mth.lerp(fade, end, mode == FogRenderer.FogMode.FOG_SKY ? 0.0F : roomStart(camera) + TerrainCut.roomFogSpan());
 	}
 
 	/** The room's darkness is measured straight from the camera, not across the ground. */
