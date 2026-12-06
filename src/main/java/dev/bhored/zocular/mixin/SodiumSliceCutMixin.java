@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.sugar.Local;
 import dev.bhored.zocular.camera.TerrainCut;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -21,7 +20,7 @@ public abstract class SodiumSliceCutMixin {
 	@ModifyReturnValue(method = "getBlockState(III)Lnet/minecraft/world/level/block/state/BlockState;", at = @At("RETURN"), require = 0)
 	private BlockState zocular$cutaway(BlockState original, @Local(argsOnly = true, ordinal = 0) int x,
 			@Local(argsOnly = true, ordinal = 1) int y, @Local(argsOnly = true, ordinal = 2) int z) {
-		return TerrainCut.hides(x, y, z) ? Blocks.AIR.defaultBlockState() : original;
+		return TerrainCut.drawn(x, y, z, original);
 	}
 
 	@ModifyReturnValue(method = {"getBrightness", "method_8314"}, at = @At("RETURN"), require = 0)

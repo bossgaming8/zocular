@@ -32,7 +32,9 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -323,6 +325,78 @@ public final class SmokeTest implements ClientModInitializer {
 		step(40, "turn back", minecraft -> press(Keybinds.ROLL_LEFT));
 		step(5, "rpg off", minecraft -> press(Keybinds.RPG));
 		step(0, "rpg gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view is off"));
+
+		// Underground the RPG view's cut goes through rock. A block of deepslate with a cave carved in it, too big to
+		// count as a room, two long tunnels, a second cave next to it that doesn't join it, and ores in the rock around.
+		step(40, "cave tp", minecraft -> command(minecraft, "tp @p 80.5 -20 2.5 180 0"));
+		step(10, "cave rock", minecraft -> {
+			for (int y = -61; y <= -30; y += 3) {
+				command(minecraft, "fill 32 " + y + " -48 128 " + Math.min(y + 2, -30) + " 48 minecraft:deepslate");
+			}
+		});
+		step(10, "cave carve", minecraft -> {
+			for (String cave : new String[] {"70 -60 -8 90 -55 8", "79 -60 -45 81 -58 -9", "91 -60 1 125 -59 2", "93 -58 -14 98 -54 -9",
+					"86 -58 10 89 -54 12"}) {
+				command(minecraft, "fill " + cave + " minecraft:air");
+			}
+			for (String rock : new String[] {"70 -60 -8 74 -59 -4", "86 -60 4 90 -60 8", "76 -55 -8 84 -55 -6", "82 -60 -2 83 -55 -1", "75 -60 3 75 -55 3"}) {
+				command(minecraft, "fill " + rock + " minecraft:deepslate");
+			}
+		});
+		step(10, "cave blocks", minecraft -> {
+			for (String block : new String[] {"68 -55 0 deepslate_diamond_ore", "69 -55 -6 deepslate_diamond_ore", "92 -55 3 deepslate_gold_ore",
+					"91 -55 8 deepslate_redstone_ore", "78 -55 -12 deepslate_iron_ore", "79 -55 -11 deepslate_iron_ore", "86 -55 12 deepslate_lapis_ore",
+					"72 -55 11 deepslate_redstone_ore", "68 -55 -3 deepslate_diamond_ore", "92 -55 -5 deepslate_gold_ore",
+					"77 -55 10 deepslate_diamond_ore", "84 -55 11 deepslate_iron_ore", "86 -58 -9 deepslate_iron_ore", "85 -61 -9 deepslate_diamond_ore",
+					"77 -60 -3 torch", "88 -59 6 torch", "80 -60 -30 torch", "89 -60 -6 chest"}) {
+				command(minecraft, "setblock " + block);
+			}
+			command(minecraft, "summon minecraft:pig 76.5 -60 5.5 {NoAI:1b,Tags:[\"zocular_cave\"]}");
+		});
+		step(60, "cave in", minecraft -> command(minecraft, "tp @p 80.5 -60 2.5 180 0"));
+		step(60, "rpg on underground", minecraft -> press(Keybinds.RPG));
+		step(0, "cave", minecraft -> {
+			check(TerrainCut.caveShown(), "underground, in a cave too big to be a room, only the cave around the player shows");
+			check(!TerrainCut.hides(80, -61, 2) && !TerrainCut.hides(86, -58, -9), "the cave's floor and the ore in its back wall stay");
+			check(TerrainCut.hides(68, -55, 0) && TerrainCut.hides(77, -55, 10), "the ores in the rock around the cave are hidden");
+			check(TerrainCut.hides(95, -55, -11) && TerrainCut.hides(87, -56, 11), "caves that don't join the player's are hidden");
+			BlockState diamond = Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState();
+			BlockState iron = Blocks.DEEPSLATE_IRON_ORE.defaultBlockState();
+			check(TerrainCut.drawn(85, -61, -9, diamond).is(Blocks.DEEPSLATE), "an ore only touching the cave at a corner is drawn as plain rock");
+			check(TerrainCut.drawn(86, -58, -9, iron) == iron, "an ore in the cave's wall still shows");
+			check(TerrainCut.hides(67, -60, 1), "rock three blocks into the wall is hidden");
+		});
+		shot("rpg-cave");
+		// Digging on: the rock at the end of a freshly dug tunnel shows straight away, not a hole into the sky.
+		step(10, "dig", minecraft -> command(minecraft, "fill 68 -60 1 69 -59 2 minecraft:air"));
+		step(0, "dug", minecraft -> check(!TerrainCut.hides(67, -60, 1), "the rock at the end of a freshly dug tunnel shows"));
+		step(10, "night", minecraft -> command(minecraft, "time set 18000"));
+		shot("rpg-cave-night");
+		step(60, "far", minecraft -> {
+			command(minecraft, "time set 6000");
+			CameraControl.get().overhead().scroll(-4.0);
+		});
+		shot("rpg-cave-far");
+		step(60, "near", minecraft -> CameraControl.get().overhead().scroll(4.0));
+		step(30, "rooms off", minecraft -> ZocularConfig.get().rpg.rooms = false);
+		step(0, "lid", minecraft -> {
+			BlockState diamond = Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState();
+			check(TerrainCut.lidShown() && !TerrainCut.roomShown(), "with the room view off the cut rock is one plain lid");
+			check(TerrainCut.drawn(68, -55, 0, diamond).is(Blocks.DEEPSLATE), "an ore in the lid is drawn as plain rock");
+			check(TerrainCut.drawn(87, -55, 11, Blocks.AIR.defaultBlockState()).is(Blocks.DEEPSLATE), "the lid closes over the other cave");
+			check(TerrainCut.drawn(80, -55, 2, Blocks.AIR.defaultBlockState()).isAir(), "the lid leaves the player's own cave open");
+		});
+		shot("rpg-cave-rooms-off");
+		step(30, "rooms on", minecraft -> ZocularConfig.get().rpg.rooms = true);
+		step(70, "walk the tunnel", minecraft -> minecraft.options.keyUp.setDown(true));
+		step(30, "walked the tunnel", minecraft -> minecraft.options.keyUp.setDown(false));
+		step(0, "tunnel", minecraft -> check(TerrainCut.caveShown(), "walking into the tunnel keeps the cave view"));
+		shot("rpg-cave-tunnel");
+		step(5, "rpg off underground", minecraft -> {
+			press(Keybinds.RPG);
+			command(minecraft, "kill @e[tag=zocular_cave]");
+		});
+		step(0, "rpg gone underground", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view is off"));
 
 		// The two Zocular screens.
 		step(15, "settings", minecraft -> minecraft.setScreen(new SettingsScreen(null)));
