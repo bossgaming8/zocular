@@ -3,9 +3,12 @@
 	"package": "dev.bhored.zocular.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"BlockEntityCutMixin",
 		"BlockOutlineMixin",
 		"CameraMixin",
 		"ChunkRegionCutMixin",
+		"ClientLevelCutMixin",
+		"EntityCullingCutMixin",
 		"EntityRenderDispatcherMixin",
 		"EntityRendererLightMixin",
 		"FogRendererMixin",
@@ -14,6 +17,7 @@
 		"LivingEntityRendererMixin",
 		"MinecraftMixin",
 		"MouseHandlerMixin",
+		"ParticleCutMixin",
 		"SodiumSliceCutMixin",
 		"WeatherEffectRendererMixin"
 	],

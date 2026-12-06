@@ -57,6 +57,12 @@ final class Director {
 	private Vec3 glideFrom = Vec3.ZERO;
 	private float glide = 1.0F;
 
+	// Where the camera and its aim were headed last frame, so the easing knows how the target moved (Motion.trail).
+	private boolean tracking;
+	private Vec3 lastTarget = Vec3.ZERO;
+	private float lastTargetYaw;
+	private float lastTargetPitch;
+
 	void start(Level level, LocalPlayer player, float partialTicks) {
 		ZocularConfig.Cinematic config = ZocularConfig.get().cinematic;
 		Vec3 subject = subject(player, partialTicks);
@@ -90,16 +96,19 @@ final class Director {
 		}
 
 		Vec3 target = target(level, player, subject, config, dt);
+		Vec3 previousTarget = tracking ? lastTarget : target;
+		lastTarget = target;
 		if (glide < 1.0F) {
 			glide = Math.min(1.0F, glide + dt / GLIDE_SECONDS);
 			position = glideFrom.lerp(target, Motion.easeInOut(glide));
 		} else if (isFixed(shot)) {
 			position = target;
 		} else {
-			position = position.lerp(target, Motion.follow(0.1 + config.followSmoothing * 0.6, dt));
+			position = Motion.trail(position, previousTarget, target, 0.1 + config.followSmoothing * 0.6, dt);
 		}
 
 		aim(subject, dt, config);
+		tracking = true;
 		occludedFor = canSee(level, player, position, subject) ? 0.0F : occludedFor + dt;
 		if (glide >= 1.0F && shouldCut(subject, config)) {
 			cut(level, player, subject, config, choose(config), config.reframe == Reframe.GLIDE);
@@ -168,6 +177,10 @@ final class Director {
 
 		float targetYaw = Pose.yawTowards(position, look);
 		float targetPitch = Pose.pitchTowards(position, look);
+		float previousYaw = tracking ? lastTargetYaw : targetYaw;
+		float previousPitch = tracking ? lastTargetPitch : targetPitch;
+		lastTargetYaw = targetYaw;
+		lastTargetPitch = targetPitch;
 		if (shot == Shot.TRIPOD && glide >= 1.0F) {
 			float yawOff = Mth.wrapDegrees(targetYaw - yaw);
 			float pitchOff = targetPitch - pitch;
@@ -182,9 +195,9 @@ final class Director {
 			}
 		}
 
-		float amount = (float) Motion.follow(isFixed(shot) ? 0.3 : 0.12 + config.followSmoothing * 0.3, dt);
-		yaw = Mth.rotLerp(amount, yaw, targetYaw);
-		pitch = Mth.lerp(amount, pitch, targetPitch);
+		double seconds = isFixed(shot) ? 0.3 : 0.12 + config.followSmoothing * 0.3;
+		yaw = Motion.trailDegrees(yaw, previousYaw, targetYaw, seconds, dt);
+		pitch = (float) Motion.trail(pitch, previousPitch, targetPitch, seconds, dt);
 	}
 
 	private boolean shouldCut(Vec3 subject, ZocularConfig.Cinematic config) {
@@ -226,6 +239,7 @@ final class Director {
 		boolean glideIn = smooth && shot != next;
 		shot = next;
 		shotAge = 0.0F;
+		tracking = false;
 		shotLength = config.shotLength * (0.75F + random.nextFloat() * 0.5F);
 		occludedFor = 0.0F;
 		panning = false;
