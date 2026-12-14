@@ -2,7 +2,7 @@ package dev.bhored.zocular.gui;
 
 import dev.bhored.zocular.Zocular;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
@@ -41,31 +41,31 @@ public final class Theme {
 	}
 
 	public static void box(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ROUNDED, x, y, width, height, color);
+		graphics.blitSprite(GuiPipeline.TEXTURED, ROUNDED, x, y, width, height, color);
 	}
 
 	public static void outline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, ROUNDED_OUTLINE, x, y, width, height, color);
+		graphics.blitSprite(GuiPipeline.TEXTURED, ROUNDED_OUTLINE, x, y, width, height, color);
 	}
 
 	public static void shadow(GuiGraphicsExtractor graphics, int x, int y, int width, int height, float strength) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SHADOW, x - 9, y - 7, width + 18, height + 20, ARGB.white(strength));
+		graphics.blitSprite(GuiPipeline.TEXTURED, SHADOW, x - 9, y - 7, width + 18, height + 20, ARGB.white(strength));
 	}
 
 	public static void sprite(GuiGraphicsExtractor graphics, Identifier sprite, int x, int y, int width, int height, int color) {
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height, color);
+		graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, width, height, color);
 	}
 
 	public static void logo(GuiGraphicsExtractor graphics, int x, int y, int width, float alpha) {
 		int height = Math.round(width * (float) LOGO_HEIGHT / LOGO_WIDTH);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0.0F, 0.0F, width, height, LOGO_WIDTH, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT, ARGB.white(alpha));
+		graphics.blit(GuiPipeline.TEXTURED, LOGO, x, y, 0.0F, 0.0F, width, height, LOGO_WIDTH, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT, ARGB.white(alpha));
 	}
 
 	/** Just the "Z" from the logo, for tight spaces. */
 	public static void logoMark(GuiGraphicsExtractor graphics, int x, int y, int height) {
 		int sourceWidth = 84;
 		int width = Math.round(height * (float) sourceWidth / LOGO_HEIGHT);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, x, y, 0.0F, 0.0F, width, height, sourceWidth, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT);
+		graphics.blit(GuiPipeline.TEXTURED, LOGO, x, y, 0.0F, 0.0F, width, height, sourceWidth, LOGO_HEIGHT, LOGO_WIDTH, LOGO_HEIGHT);
 	}
 
 	public static int fade(int color, float alpha) {

@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.config.ZocularConfig.Reframe;
 import dev.bhored.zocular.config.ZocularConfig.ShotStyle;
@@ -172,7 +173,7 @@ final class Director {
 		Vec3 look = subject;
 		if (shot == Shot.CHASE || shot == Shot.SIDE) {
 			// Leave room ahead of the player, the way an operator frames someone walking or riding.
-			look = subject.add(forward().scale(Mth.clamp(speed() * (shot == Shot.CHASE ? 0.5F : 0.3F), 0.0F, 3.0F)));
+			look = subject.add(forward().scale(Num.clamp(speed() * (shot == Shot.CHASE ? 0.5F : 0.3F), 0.0F, 3.0F)));
 		}
 
 		float targetYaw = Pose.yawTowards(position, look);
@@ -287,7 +288,7 @@ final class Director {
 			case ROADSIDE -> {
 				distance = base * range(0.6F, 0.9F);
 				height = lift * range(0.6F, 1.5F);
-				float ahead = Mth.clamp(speed() * 2.5F, 3.0F, 18.0F);
+				float ahead = Num.clamp(speed() * 2.5F, 3.0F, 18.0F);
 				anchor = frame(subject, ahead, side * distance, height);
 			}
 			case TRIPOD -> {

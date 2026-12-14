@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.util.Motion;
 import java.util.ArrayList;
@@ -141,7 +142,7 @@ public final class KeyframePath {
 		return new Pose(
 			position(u),
 			spline(yaws, i, local),
-			Mth.clamp(spline(pitches, i, local), -90.0F, 90.0F),
+			Num.clamp(spline(pitches, i, local), -90.0F, 90.0F),
 			spline(rolls, i, local)
 		);
 	}
@@ -164,7 +165,7 @@ public final class KeyframePath {
 
 	private Vec3 position(double u) {
 		int segments = keyframes.size() - 1;
-		int i = Mth.clamp((int) u, 0, segments - 1);
+		int i = Num.clamp((int) u, 0, segments - 1);
 		double t = u - i;
 		Vec3 p1 = keyframes.get(i).position();
 		Vec3 p2 = keyframes.get(i + 1).position();

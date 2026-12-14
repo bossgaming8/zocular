@@ -23,14 +23,14 @@ body:
     id: zocular-version
     attributes:
       label: Zocular version
-      placeholder: 2.0.0+26.3
+      placeholder: 2.7.0+26.4
     validations:
       required: true
   - type: input
     id: minecraft-version
     attributes:
       label: Minecraft and Fabric Loader versions
-      placeholder: Minecraft 26.3, Fabric Loader 0.19.5
+      placeholder: Minecraft 26.4, Fabric Loader 0.20.1
     validations:
       required: true
   - type: textarea

@@ -1,12 +1,12 @@
 package dev.bhored.zocular.config;
 
+import dev.bhored.zocular.util.Num;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 /**
  * One editable value in {@link ZocularConfig}. The settings screen is built from these, and loading the
@@ -119,7 +119,7 @@ public abstract sealed class Setting<T> implements Settings.Entry permits Settin
 		}
 
 		public void setProgress(double progress) {
-			set((float) (min + Mth.clamp(progress, 0.0, 1.0) * (max - min)));
+			set((float) (min + Num.clamp(progress, 0.0, 1.0) * (max - min)));
 		}
 
 		public void nudge(int steps) {
@@ -133,7 +133,7 @@ public abstract sealed class Setting<T> implements Settings.Entry permits Settin
 		@Override
 		protected Float clean(Float value) {
 			float snapped = min + Math.round((value - min) / step) * step;
-			return Mth.clamp(snapped, min, max);
+			return Num.clamp(snapped, min, max);
 		}
 	}
 

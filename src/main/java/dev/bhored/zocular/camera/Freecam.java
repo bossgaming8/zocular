@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.util.Keys;
 import dev.bhored.zocular.util.Motion;
@@ -30,7 +31,7 @@ public final class Freecam {
 
 	void turn(double dx, double dy) {
 		yaw += (float) dx * 0.15F;
-		pitch = Mth.clamp(pitch + (float) dy * 0.15F, -90.0F, 90.0F);
+		pitch = Num.clamp(pitch + (float) dy * 0.15F, -90.0F, 90.0F);
 	}
 
 	void move(Minecraft minecraft, float dt) {

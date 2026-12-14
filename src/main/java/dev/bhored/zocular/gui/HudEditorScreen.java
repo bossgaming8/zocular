@@ -39,9 +39,9 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
 		if (minecraft.level == null) {
-			extractPanorama(graphics, partialTick);
+			extractPanorama(graphics);
 		}
 		graphics.fill(0, 0, width, height, 0x40000000);
 		graphics.fill(width / 2, 0, width / 2 + 1, height, 0x18FFFFFF);
@@ -49,7 +49,9 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		ZocularConfig.Hud hud = ZocularConfig.get().hud;
 		bounds.put(Element.TIMELINE, Overlay.timeline(graphics, 0.4F, new float[] {0.0F, 0.35F, 0.7F, 1.0F}));
 		bounds.put(Element.NOTICE, Overlay.notice(graphics, font, Component.translatable("zocular.notice.keyframe_added", 3), 1.0F));
@@ -200,7 +202,7 @@ public final class HudEditorScreen extends Screen {
 	}
 
 	private void playClickSound() {
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 	}
 
 	private static boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {

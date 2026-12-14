@@ -1,14 +1,14 @@
 package dev.bhored.zocular.hud;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.Zocular;
 import dev.bhored.zocular.util.Motion;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 
@@ -65,7 +65,7 @@ public final class Splash {
 		} else {
 			alpha = 1.0F;
 		}
-		alpha = Mth.clamp(alpha, 0.0F, 1.0F);
+		alpha = Num.clamp(alpha, 0.0F, 1.0F);
 
 		int screenWidth = graphics.guiWidth();
 		float width = Math.min(screenWidth * 0.46F, 300.0F);
@@ -79,9 +79,9 @@ public final class Splash {
 		int x = -TITLE_WIDTH / 2;
 		int y = -TITLE_HEIGHT / 2;
 		// A hard drop shadow, the title's own shape in black, so it reads on snow and sky as well as grass.
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TITLE, x + 10, y + 16, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
+		graphics.blit(GuiPipeline.TEXTURED, TITLE, x + 10, y + 16, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
 			TITLE_WIDTH, TITLE_HEIGHT, TITLE_WIDTH, TITLE_HEIGHT, ARGB.color(Math.round(alpha * 110), 0, 0, 0));
-		graphics.blit(RenderPipelines.GUI_TEXTURED, TITLE, x, y, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
+		graphics.blit(GuiPipeline.TEXTURED, TITLE, x, y, 0.0F, 0.0F, TITLE_WIDTH, TITLE_HEIGHT,
 			TITLE_WIDTH, TITLE_HEIGHT, TITLE_WIDTH, TITLE_HEIGHT, ARGB.white(alpha));
 		graphics.pose().popMatrix();
 

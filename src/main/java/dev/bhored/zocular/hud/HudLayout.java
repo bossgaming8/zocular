@@ -1,12 +1,12 @@
 package dev.bhored.zocular.hud;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.config.ZocularConfig.Anchor;
 import dev.bhored.zocular.config.ZocularConfig.HudPosition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 
@@ -74,8 +74,8 @@ public final class HudLayout {
 				y = effects[1] + 3;
 			}
 		}
-		x = Mth.clamp(x, EDGE, Math.max(EDGE, screenWidth - width - EDGE));
-		y = Mth.clamp(y, EDGE, Math.max(EDGE, screenHeight - height - EDGE));
+		x = Num.clamp(x, EDGE, Math.max(EDGE, screenWidth - width - EDGE));
+		y = Num.clamp(y, EDGE, Math.max(EDGE, screenHeight - height - EDGE));
 		return new int[] {x, y};
 	}
 

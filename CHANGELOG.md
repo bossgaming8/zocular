@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.0 (Minecraft 26.4)
+
+- Zocular now runs on Minecraft 26.4, with everything from 2.7.0 below: the white outline on whatever you aim at in the RPG view, and all the earlier RPG view, room view and camera work.
+
 ## 2.7.0 (Minecraft 26.3)
 
 - The RPG view has no crosshair, so the mob, player or thing you're aiming at now gets a white outline, the same outline as the Glowing effect. It only shows when it's close enough to hit, and never on anyone who's invisible. Turn it off with Outline your target under Camera > RPG view.

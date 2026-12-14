@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.hud.Notices;
 import dev.bhored.zocular.util.Motion;
@@ -38,7 +39,7 @@ public final class FarView {
 		pulled = !pulled;
 		if (pulled) {
 			ZocularConfig.ThirdPerson config = ZocularConfig.get().thirdPerson;
-			distance = Mth.clamp(config.startDistance, MIN_DISTANCE, config.maxDistance);
+			distance = Num.clamp(config.startDistance, MIN_DISTANCE, config.maxDistance);
 			showDistance();
 		}
 	}
@@ -49,7 +50,7 @@ public final class FarView {
 			pulled = false;
 		}
 		float max = ZocularConfig.get().thirdPerson.maxDistance;
-		distance = Mth.clamp(distance, MIN_DISTANCE, max);
+		distance = Num.clamp(distance, MIN_DISTANCE, max);
 
 		pull = Mth.approach(pull, pulled ? 1.0F : 0.0F, dt / PULL_SECONDS);
 		double target = Math.log(distance);
@@ -66,7 +67,7 @@ public final class FarView {
 		}
 		// Scrolling up brings the camera in, like zooming in.
 		float max = ZocularConfig.get().thirdPerson.maxDistance;
-		distance = Mth.clamp((float) (distance * Math.pow(SCROLL_STEP, -amount)), MIN_DISTANCE, max);
+		distance = Num.clamp((float) (distance * Math.pow(SCROLL_STEP, -amount)), MIN_DISTANCE, max);
 		showDistance();
 		return true;
 	}

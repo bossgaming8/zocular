@@ -13,12 +13,11 @@ import dev.bhored.zocular.hud.HudLayout.Element;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
 
@@ -38,7 +37,7 @@ public final class Overlay {
 		HudElementRegistry.addLast(Zocular.id("overlay"), Overlay::overlay);
 	}
 
-	private static void cinema(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	private static void cinema(GuiGraphicsExtractor graphics) {
 		CameraControl control = CameraControl.get();
 		ZocularConfig.Cinematic config = ZocularConfig.get().cinematic;
 		int width = graphics.guiWidth();
@@ -46,7 +45,7 @@ public final class Overlay {
 
 		float vignette = control.vignetteAmount() * config.vignette.strength;
 		if (vignette > 0.01F) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, Theme.VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, 256, 256, 256, 256, ARGB.white(vignette));
+			graphics.blit(GuiPipeline.TEXTURED, Theme.VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, 256, 256, 256, 256, ARGB.white(vignette));
 		}
 
 		int bar = Math.round(height * config.letterbox * control.letterboxAmount());
@@ -56,7 +55,7 @@ public final class Overlay {
 		}
 	}
 
-	private static void overlay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	private static void overlay(GuiGraphicsExtractor graphics) {
 		Minecraft minecraft = Minecraft.getInstance();
 		if (minecraft.gui.hud.isHidden() || minecraft.player == null || minecraft.gui.screen() instanceof HudEditorScreen) {
 			return;

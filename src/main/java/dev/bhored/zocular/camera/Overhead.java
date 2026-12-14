@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.config.ZocularConfig;
 import dev.bhored.zocular.config.ZocularConfig.LeagueCamera;
 import dev.bhored.zocular.util.Motion;
@@ -144,7 +145,7 @@ public final class Overhead {
 
 	/** Moves the camera up or down; scrolling up brings it closer. */
 	public void scroll(double amount) {
-		distance = Mth.clamp((float) (distance * Math.pow(1.15, -amount)), MIN_DISTANCE, MAX_DISTANCE);
+		distance = Num.clamp((float) (distance * Math.pow(1.15, -amount)), MIN_DISTANCE, MAX_DISTANCE);
 	}
 
 	public float yaw() {
@@ -249,8 +250,8 @@ public final class Overhead {
 		double width = minecraft.getWindow().getScreenWidth();
 		double height = minecraft.getWindow().getScreenHeight();
 		double margin = Math.max(6.0, Math.min(width, height) * EDGE);
-		double x = minecraft.mouseHandler.xpos();
-		double y = minecraft.mouseHandler.ypos();
+		double x = rawMouseX(minecraft);
+		double y = rawMouseY(minecraft);
 		int sideways = x <= margin ? -1 : x >= width - margin ? 1 : 0;
 		int ahead = y <= margin ? 1 : y >= height - margin ? -1 : 0;
 		if (sideways == 0 && ahead == 0) {
@@ -316,12 +317,23 @@ public final class Overhead {
 		float wantedYaw = (float) (Mth.atan2(look.z, look.x) * Mth.RAD_TO_DEG) - 90.0F;
 		float wantedPitch = (float) -(Mth.atan2(look.y, flat) * Mth.RAD_TO_DEG);
 		float newYaw = player.getYRot() + Mth.wrapDegrees(wantedYaw - player.getYRot());
-		float newPitch = Mth.clamp(wantedPitch, -90.0F, 90.0F);
+		float newPitch = Num.clamp(wantedPitch, -90.0F, 90.0F);
 		player.setYRot(newYaw);
 		player.setXRot(newPitch);
 		player.yRotO = newYaw;
 		player.xRotO = newPitch;
 		player.setYHeadRot(newYaw);
+	}
+
+	/** The cursor in window pixels (26.4 only exposes it scaled to the GUI). */
+	private static double rawMouseX(Minecraft minecraft) {
+		var window = minecraft.getWindow();
+		return minecraft.mouseHandler.getScaledXPos(window) * window.getScreenWidth() / Math.max(1, window.getGuiScaledWidth());
+	}
+
+	private static double rawMouseY(Minecraft minecraft) {
+		var window = minecraft.getWindow();
+		return minecraft.mouseHandler.getScaledYPos(window) * window.getScreenHeight() / Math.max(1, window.getGuiScaledHeight());
 	}
 
 	/** The direction from the camera through the mouse cursor. */
@@ -331,8 +343,8 @@ public final class Overhead {
 		if (width <= 0 || height <= 0) {
 			return forward;
 		}
-		double x = 2.0 * minecraft.mouseHandler.xpos() / width - 1.0;
-		double y = 1.0 - 2.0 * minecraft.mouseHandler.ypos() / height;
+		double x = 2.0 * rawMouseX(minecraft) / width - 1.0;
+		double y = 1.0 - 2.0 * rawMouseY(minecraft) / height;
 		double tan = Math.tan(Math.toRadians(minecraft.gameRenderer.mainCamera().getFov()) / 2.0);
 		float yawRad = (float) Mth.atan2(-forward.x, forward.z);
 		Vec3 right = new Vec3(-Mth.cos(yawRad), 0.0, -Mth.sin(yawRad));

@@ -1,5 +1,6 @@
 package dev.bhored.zocular.gui;
 
+import dev.bhored.zocular.util.Num;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.bhored.zocular.Zocular;
 import dev.bhored.zocular.config.Setting;
@@ -23,7 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 
 public final class SettingsScreen extends Screen {
@@ -71,7 +71,7 @@ public final class SettingsScreen extends Screen {
 	public SettingsScreen(@Nullable Screen parent) {
 		super(Component.translatable("zocular.settings.title"));
 		this.parent = parent;
-		this.page = Mth.clamp(lastPage, 0, Settings.PAGES.size() - 1);
+		this.page = Num.clamp(lastPage, 0, Settings.PAGES.size() - 1);
 	}
 
 	@Override
@@ -113,8 +113,8 @@ public final class SettingsScreen extends Screen {
 			rows.add(row);
 		}
 		contentHeight = y + 4;
-		scrollTarget = Mth.clamp(scrollTarget, 0.0F, maxScroll());
-		scroll = Mth.clamp(scroll, 0.0F, maxScroll());
+		scrollTarget = Num.clamp(scrollTarget, 0.0F, maxScroll());
+		scroll = Num.clamp(scroll, 0.0F, maxScroll());
 	}
 
 	private Row createRow(Settings.Entry entry, boolean first) {
@@ -149,16 +149,18 @@ public final class SettingsScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
 		if (minecraft.level == null) {
-			extractPanorama(graphics, partialTick);
+			extractPanorama(graphics);
 		}
 		extractBlurredBackground(graphics);
 		graphics.fillGradient(0, 0, width, height, 0x7A08070A, 0xB008070A);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		long now = System.currentTimeMillis();
 		float dt = lastFrame == 0L ? 0.0F : Math.min((now - lastFrame) / 1000.0F, 0.1F);
 		lastFrame = now;
@@ -434,13 +436,13 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		scrollTarget = Mth.clamp(scrollTarget - (float) scrollY * 22.0F, 0.0F, maxScroll());
+		scrollTarget = Num.clamp(scrollTarget - (float) scrollY * 22.0F, 0.0F, maxScroll());
 		return true;
 	}
 
 	private void scrollToMouse(double mouseY) {
 		float progress = (float) ((mouseY - listTop) / (listBottom - listTop));
-		scrollTarget = Mth.clamp(progress * maxScroll(), 0.0F, maxScroll());
+		scrollTarget = Num.clamp(progress * maxScroll(), 0.0F, maxScroll());
 		scroll = scrollTarget;
 	}
 
@@ -481,7 +483,7 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private void playClickSound() {
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 	}
 
 	/** The footer buttons grow to fit longer translations. */

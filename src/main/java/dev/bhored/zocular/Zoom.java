@@ -1,5 +1,6 @@
 package dev.bhored.zocular;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.camera.CameraControl;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.config.ZocularConfig;
@@ -7,7 +8,6 @@ import dev.bhored.zocular.config.ZocularConfig.ZoomMode;
 import dev.bhored.zocular.util.Keys;
 import dev.bhored.zocular.util.Motion;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 
 /**
  * Zoom state. The magnification is animated in log space so zooming from 2x to 4x feels the same as 16x to 32x.
@@ -103,7 +103,7 @@ public final class Zoom {
 			return;
 		}
 		float max = ZocularConfig.get().zoom.maxLevel;
-		level = Mth.clamp((float) (level * Math.pow(SCROLL_STEP, steps)), MIN_LEVEL, max);
+		level = Num.clamp((float) (level * Math.pow(SCROLL_STEP, steps)), MIN_LEVEL, max);
 		lastChange = System.currentTimeMillis();
 	}
 
@@ -144,7 +144,7 @@ public final class Zoom {
 		if (!isVisible()) {
 			return 0.0F;
 		}
-		float progress = (float) Mth.clamp(shownLog / Math.log(Math.max(level, MIN_LEVEL)), 0.0, 1.0);
+		float progress = (float) Num.clamp(shownLog / Math.log(Math.max(level, MIN_LEVEL)), 0.0, 1.0);
 		return ZocularConfig.get().zoom.lookSmoothing * progress;
 	}
 

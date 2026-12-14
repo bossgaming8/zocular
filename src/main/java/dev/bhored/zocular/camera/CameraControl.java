@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.compat.IrisShaders;
@@ -267,7 +268,7 @@ public final class CameraControl {
 		int input = (Keys.isHeld(Keybinds.ROLL_RIGHT) ? 1 : 0) - (Keys.isHeld(Keybinds.ROLL_LEFT) ? 1 : 0);
 		if (input != 0 && Minecraft.getInstance().gui.screen() == null) {
 			levellingRoll = false;
-			roll = Mth.clamp(roll + input * config.speed * dt, -config.max, config.max);
+			roll = Num.clamp(roll + input * config.speed * dt, -config.max, config.max);
 		} else if (levellingRoll) {
 			roll = Mth.approach(roll, 0.0F, config.speed * 2.0F * dt);
 			levellingRoll = roll != 0.0F;
@@ -554,7 +555,7 @@ public final class CameraControl {
 
 	public void adjustFreecamSpeed(double steps) {
 		ZocularConfig.Freecam config = ZocularConfig.get().freecam;
-		config.speed = Mth.clamp((float) (config.speed * Math.pow(1.15, steps)), 1.0F, 100.0F);
+		config.speed = Num.clamp((float) (config.speed * Math.pow(1.15, steps)), 1.0F, 100.0F);
 		Notices.show(Component.translatable("zocular.notice.speed", String.format(Locale.ROOT, "%.1f", config.speed)));
 	}
 

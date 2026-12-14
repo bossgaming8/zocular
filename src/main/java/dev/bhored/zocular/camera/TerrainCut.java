@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.util.Num;
 import dev.bhored.zocular.config.ZocularConfig;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -461,7 +462,7 @@ public final class TerrainCut {
 		double size = Math.hypot(room.maxX - room.minX + 1, room.maxZ - room.minZ + 1);
 		double faded = Math.hypot(across + size, up + 1 + ROOM_DROP) + FOG_SPAN;
 		int radius = (int) Math.min(MAX_ROOM_RADIUS, Math.ceil(across + size / 2 + faded) + ROOM_SLACK);
-		int depth = (int) Mth.clamp(Math.ceil(faded - up), 4.0, 48.0) + 2;
+		int depth = (int) Num.clamp(Math.ceil(faded - up), 4.0, 48.0) + 2;
 		return new Cut(x, z, room.minY - depth, top + HEIGHT, radius * radius, top, room, null, rock, deepRock);
 	}
 
