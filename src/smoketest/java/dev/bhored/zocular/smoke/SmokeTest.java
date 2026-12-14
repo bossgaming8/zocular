@@ -178,6 +178,13 @@ public final class SmokeTest implements ClientModInitializer {
 		step(0, "keyframe added", minecraft -> check(CameraControl.get().path().size() == 1,
 			"a click adds a keyframe, got " + CameraControl.get().path().size()));
 		shot("freecam");
+		step(5, "panel compact", minecraft -> press(Keybinds.FREECAM_PANEL));
+		step(0, "panel is compact", minecraft -> check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.COMPACT, "H makes the panel compact"));
+		step(5, "panel hidden", minecraft -> press(Keybinds.FREECAM_PANEL));
+		step(0, "panel is hidden", minecraft -> check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.HIDDEN, "H again hides the panel"));
+		shot("freecam-hidden");
+		step(5, "panel full", minecraft -> press(Keybinds.FREECAM_PANEL));
+		step(0, "panel is full", minecraft -> check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.FULL, "H a third time brings the full panel back"));
 		step(15, "freecam off", minecraft -> press(Keybinds.FREECAM));
 		step(0, "freecam gone", minecraft -> {
 			check(CameraControl.get().mode() == CameraControl.Mode.NONE, "freecam is off");

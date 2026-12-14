@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.1 (Minecraft 1.21.1)
+
+- The freecam panel now starts in the middle of the left edge instead of the top-left corner, so it stops covering your minimap (Xaero's and most others live up there). If you already moved it with `/zocular hud`, it stays where you put it.
+- **H** now goes full, compact, hidden, then back to full, so you can clear the panel off the screen completely while you fly. A short message tells you how to bring it back.
+
 ## 2.7.0 (Minecraft 1.21.1)
 
 - The RPG view has no crosshair, so the mob, player or thing you're aiming at now gets a white outline, the same outline as the Glowing effect. It only shows when it's close enough to hit, and never on anyone who's invisible. Turn it off with Outline your target under Camera > RPG view.
