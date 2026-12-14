@@ -122,7 +122,16 @@ public final class CameraControl {
 		if (Keys.pressed(Keybinds.FREECAM_PANEL)) {
 			if (mode == Mode.FREECAM) {
 				ZocularConfig.Hud hud = ZocularConfig.get().hud;
-				hud.freecamPanel = hud.freecamPanel == PanelMode.FULL ? PanelMode.COMPACT : PanelMode.FULL;
+				hud.freecamPanel = switch (hud.freecamPanel) {
+					case FULL -> PanelMode.COMPACT;
+					case COMPACT -> PanelMode.HIDDEN;
+					case HIDDEN -> PanelMode.FULL;
+				};
+				if (hud.freecamPanel == PanelMode.HIDDEN) {
+					Notices.show(Component.translatable("zocular.notice.freecam_panel_hidden",
+						Keybinds.FREECAM_PANEL.getTranslatedKeyMessage()));
+				}
+				ZocularConfig.save();
 			}
 		}
 		if (Keys.pressed(Keybinds.SHOULDER)) {

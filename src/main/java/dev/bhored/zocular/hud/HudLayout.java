@@ -17,7 +17,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 public final class HudLayout {
 	public enum Element {
 		ZOOM("zoom", Anchor.TOP_RIGHT, -6, 6),
-		FREECAM("freecam", Anchor.TOP_LEFT, 6, 6),
+		// Middle of the left edge: the top-left corner is where most players keep the Xaero minimap.
+		FREECAM("freecam", Anchor.LEFT, 6, 0),
 		NOTICE("notice", Anchor.CENTER, 0, -52),
 		TIMELINE("timeline", Anchor.BOTTOM, 0, -52);
 
