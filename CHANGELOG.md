@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.1 (Minecraft 26.4)
+
+- The freecam panel now starts in the middle of the left edge instead of the top-left corner, so it stops covering your minimap (Xaero's and most others live up there). If you already moved it with `/zocular hud`, it stays where you put it.
+- **H** now goes full, compact, hidden, then back to full, so you can clear the panel off the screen completely while you fly. A short message tells you how to bring it back.
+
 ## 2.7.0 (Minecraft 26.4)
 
 - Zocular now runs on Minecraft 26.4, with everything from 2.7.0 below: the white outline on whatever you aim at in the RPG view, and all the earlier RPG view, room view and camera work.

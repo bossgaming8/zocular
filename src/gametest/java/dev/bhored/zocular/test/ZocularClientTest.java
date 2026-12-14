@@ -218,7 +218,11 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.takeScreenshot("freecam-compact");
 		input.pressKey(Keybinds.FREECAM_PANEL);
 		context.waitTicks(2);
-		check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.FULL, "the panel key should expand it again");
+		check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.HIDDEN, "a second press should hide the freecam panel");
+		context.takeScreenshot("freecam-hidden");
+		input.pressKey(Keybinds.FREECAM_PANEL);
+		context.waitTicks(2);
+		check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.FULL, "a third press should bring the full panel back");
 
 		Vec3 playerAfter = context.computeOnClient(minecraft -> minecraft.player.position());
 		check(playerAfter.distanceTo(playerBefore) < 0.01, "the player must stay put while freecam moves");
