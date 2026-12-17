@@ -389,6 +389,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(TerrainCut.hides(0, -59, 23), "the wall between the camera and the room should be hidden");
 		context.takeScreenshot("rpg-room");
 		roomBlockEntities(context, world);
+		roomDoorway(context, world);
 		for (String wall : new String[] {"fill -3 -60 17 3 -58 17", "fill -3 -60 23 3 -58 23", "fill -3 -60 17 -3 -58 23", "fill 3 -60 17 3 -58 23"}) {
 			world.getServer().runCommand(wall + " minecraft:air");
 		}
@@ -580,6 +581,35 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(extractBlockEntity(context, onRoof) == null, "the chest on the cut-away roof should be hidden with it");
 		world.getServer().runCommand("setblock -2 -60 21 minecraft:air");
 		world.getServer().runCommand("setblock 0 -56 20 minecraft:air");
+	}
+
+	/**
+	 * A door in the room's east wall. Standing in the open door (which counts as a wall) or just outside it, the old
+	 * room finder gave up and the plain cut flashed up for a moment on the way in and out; the room should already
+	 * show while the player is in the doorway, and go once they are outside.
+	 */
+	private static void roomDoorway(ClientGameTestContext context, TestSingleplayerContext world) {
+		// The block building test left planks just inside where the door goes.
+		world.getServer().runCommand("fill 2 -60 20 2 -59 20 minecraft:air");
+		world.getServer().runCommand("setblock 3 -60 20 minecraft:oak_door[facing=west,half=lower,open=true]");
+		world.getServer().runCommand("setblock 3 -59 20 minecraft:oak_door[facing=west,half=upper,open=true]");
+		world.getServer().runCommand("tp @p 5.5 -60 20.5 90 0");
+		context.waitTicks(30);
+		check(!TerrainCut.roomShown(), "outside the door the room view should be off");
+		world.getServer().runCommand("tp @p 3.5 -60 20.5 90 0");
+		context.waitTicks(30);
+		String state = context.computeOnClient(minecraft -> "feet " + minecraft.player.blockPosition().toShortString()
+			+ " cut " + CameraControl.get().rpgCut() + " active " + TerrainCut.active() + " cave " + TerrainCut.caveShown()
+			+ " lid " + TerrainCut.lidShown());
+		check(TerrainCut.roomShown(), "standing in the open door the room behind it should show, " + state);
+		check(!TerrainCut.hides(3, -60, 20) && !TerrainCut.hides(0, -61, 20), "the door and the room's floor should be drawn");
+		check(TerrainCut.hides(8, -61, 20), "the ground outside should be hidden while in the doorway");
+		context.takeScreenshot("rpg-room-doorway");
+		world.getServer().runCommand("tp @p 0.5 -60 20.5 90 0");
+		world.getServer().runCommand("setblock 3 -59 20 minecraft:stone");
+		world.getServer().runCommand("setblock 3 -60 20 minecraft:stone");
+		context.waitTicks(30);
+		check(TerrainCut.roomShown(), "back inside the closed room the room view should stay");
 	}
 
 	/** What the block entity at this spot would be drawn with this frame, or null when it isn't drawn. */
