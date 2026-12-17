@@ -185,7 +185,7 @@ public final class CameraControl {
 		lastFrame = now;
 
 		Zoom.update(minecraft, dt);
-		updateCulling(minecraft);
+		updateCulling(minecraft, dt);
 		float worldDt = worldSeconds(minecraft, partialTicks, dt);
 		if (mode == Mode.NONE || owner == null || minecraft.level == null) {
 			return null;
@@ -448,9 +448,9 @@ public final class CameraControl {
 	}
 
 	/** Keeps the RPG view's cutaway (see {@link TerrainCut}) where the RPG view wants it. */
-	private void updateCulling(Minecraft minecraft) {
+	private void updateCulling(Minecraft minecraft, float dt) {
 		TerrainCut.update(minecraft, rpgCut(), owner != null ? owner : minecraft.player, overhead.viewDistance(),
-			ZocularConfig.get().rpg.angle, overhead.yaw());
+			ZocularConfig.get().rpg.angle, overhead.yaw(), dt);
 	}
 
 	private void endOverhead(Minecraft minecraft) {
@@ -476,7 +476,7 @@ public final class CameraControl {
 	}
 
 	private void release(Minecraft minecraft) {
-		TerrainCut.update(minecraft, Double.NaN, null, 0.0F, 0.0F, 0.0F);
+		TerrainCut.update(minecraft, Double.NaN, null, 0.0F, 0.0F, 0.0F, 0.0F);
 		minecraft.options.setCameraType(previousCameraType);
 		restoreHud(minecraft);
 		owner = null;

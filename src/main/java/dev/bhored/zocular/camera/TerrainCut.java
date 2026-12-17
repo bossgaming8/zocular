@@ -1,5 +1,6 @@
 package dev.bhored.zocular.camera;
 
+import dev.bhored.zocular.compat.FlawlessFrames;
 import dev.bhored.zocular.config.ZocularConfig;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -92,6 +93,13 @@ public final class TerrainCut {
 	private static final float CAVE_FOG_SPAN = 7.0F;
 	/** Extra reach given to the cave's hidden area, so walking about doesn't rebuild all of it. */
 	private static final int CAVE_SLACK = 8;
+	/**
+	 * For this many frames after the view switches into a room or out of one, chunk rebuilds are finished before the
+	 * frame is drawn, so the room appears (or goes) in one go instead of over several frames.
+	 */
+	/** How far up {@link #ceiling} looks for a room's ceiling, as far as the RPG view looks for its own. */
+	private static final int CEILING_SEARCH = 24;
+	private static final int BUILD_NOW_FRAMES = 4;
 	/** How far around the player the rock just under the cut is sampled, to tell a cave from a house or a tree. */
 	private static final int ROCK_REACH = 16;
 	/** A cave's cut has no top: everything in its hidden area that isn't the cave is hidden, the ceiling included. */
@@ -106,10 +114,11 @@ public final class TerrainCut {
 	/**
 	 * A closed room, or the cave around the player: the blocks to keep drawing (the open space and everything touching
 	 * it) and their bounds. A cave also has {@code edge}, the kept blocks that only touch the open space at an edge or
-	 * a corner. The player can't see those from inside, so an ore there is drawn as plain rock.
+	 * a corner. The player can't see those from inside, so an ore there is drawn as plain rock. {@code top} is the
+	 * height the room is cut off at: the ceiling over the room, also when the player is still in its doorway.
 	 */
 	private record Room(LongOpenHashSet keep, @Nullable LongOpenHashSet edge, int minX, int minY, int minZ, int maxX,
-			int maxY, int maxZ, boolean cave) {
+			int maxY, int maxZ, boolean cave, int top) {
 		boolean near(int x, int y, int z, int margin) {
 			return x >= minX - margin && x <= maxX + margin && y >= minY - margin && y <= maxY + margin
 				&& z >= minZ - margin && z <= maxZ + margin;
@@ -156,7 +165,7 @@ public final class TerrainCut {
 	private static @Nullable Room shownRoom;
 	private static float fade;
 	private static float fogDistance;
-	private static long lastUpdate;
+	private static int buildNowFrames;
 	private static long changedAt;
 	private static @Nullable BlockPos scannedFeet;
 	private static int scannedTop;
@@ -200,7 +209,9 @@ public final class TerrainCut {
 		if (room != null) {
 			long pos = BlockPos.asLong(x, y, z);
 			if (!room.keep.contains(pos)) {
-				return Blocks.AIR.defaultBlockState();
+				// The bottom of a room's hidden area is a plain rock floor, so looking down past the room never shows
+				// a slice through the ground with its ores and caves.
+				return y == cut.minY && !room.cave ? cut.rockAt(y) : Blocks.AIR.defaultBlockState();
 			}
 			return hiddenOre(room, pos, real) ? cut.rockAt(y) : real;
 		}
@@ -335,6 +346,15 @@ public final class TerrainCut {
 		return covered(Mth.floor(x), blockY, Mth.floor(z));
 	}
 
+	/**
+	 * True for the few frames after the view switched into a room or out of one: the chunks it rebuilds should be
+	 * built before the frame is drawn, not in the background. Otherwise the old and the new cut show side by side for a
+	 * few frames: roofs and walls half cut, the ground around the house half gone.
+	 */
+	public static boolean buildNow() {
+		return buildNowFrames > 0;
+	}
+
 	/** How far the world around a room has faded into the sky: 0 not at all, 1 fully. */
 	public static float roomFade() {
 		return fade;
@@ -386,12 +406,15 @@ public final class TerrainCut {
 	 * @param viewDistance how far the camera is from the player
 	 * @param pitch        how steeply the camera looks down, in degrees
 	 * @param yaw          which way the camera faces, in degrees
+	 * @param dt           seconds since the last frame, on the camera's clock
 	 */
-	public static void update(Minecraft minecraft, double cutY, @Nullable Entity center, float viewDistance, float pitch, float yaw) {
+	public static void update(Minecraft minecraft, double cutY, @Nullable Entity center, float viewDistance, float pitch, float yaw,
+			float dt) {
 		long now = System.nanoTime();
-		float dt = lastUpdate == 0L ? 0.0F : Math.min((now - lastUpdate) / 1.0E9F, 0.1F);
-		lastUpdate = now;
 		fogDistance = viewDistance;
+		if (buildNowFrames > 0) {
+			buildNowFrames--;
+		}
 
 		Cut old = current;
 		Cut wanted = null;
@@ -404,9 +427,9 @@ public final class TerrainCut {
 			DimensionType type = level.dimensionType();
 			BlockState rock = (type.hasCeiling() ? Blocks.NETHERRACK : type.hasSkyLight() ? Blocks.STONE : Blocks.END_STONE).defaultBlockState();
 			BlockState deepRock = type.hasSkyLight() && !type.hasCeiling() ? Blocks.DEEPSLATE.defaultBlockState() : rock;
-			Room room = rooms ? roomAround(level, feet, top, facing, now) : null;
+			Room room = rooms ? roomAround(level, feet, top, facing, center.getDirection(), now) : null;
 			if (room != null) {
-				wanted = roomCut(room, top, viewDistance, pitch, rock, deepRock);
+				wanted = roomCut(room, room.top(), viewDistance, pitch, rock, deepRock);
 			} else {
 				Room cave = caveAround(level, feet, top, facing, now);
 				if (cave != null && rooms) {
@@ -433,7 +456,13 @@ public final class TerrainCut {
 		if (wanted != null && wanted.room != null) {
 			shownRoom = wanted.room;
 		}
-		fade = Mth.approach(fade, wanted != null && wanted.room != null ? 1.0F : 0.0F, dt / FADE_SECONDS);
+		if (houseRoom(wanted)) {
+			// Into a house room the world around it goes at once, in the same frame as the room appears: fading the
+			// fog in over a moment showed the ground under the room, sliced through, until the fog caught up.
+			fade = 1.0F;
+		} else {
+			fade = Mth.approach(fade, wanted != null && wanted.room != null ? 1.0F : 0.0F, dt / FADE_SECONDS);
+		}
 		if (fade == 0.0F && (wanted == null || wanted.room == null)) {
 			shownRoom = null;
 		}
@@ -449,7 +478,19 @@ public final class TerrainCut {
 		} else {
 			rebuild(minecraft, old);
 			rebuild(minecraft, wanted);
+			if (houseRoom(old) || houseRoom(wanted)) {
+				// Into a room or out of one: the whole area around the room changes at once, so build it before the
+				// next frames are drawn. Caves are left to rebuild in the background, as walking through one moves the
+				// cut every few steps.
+				buildNowFrames = BUILD_NOW_FRAMES;
+			}
 		}
+		FlawlessFrames.set(buildNowFrames > 0);
+	}
+
+	/** True when the cut shows a room of a building (not a cave). */
+	private static boolean houseRoom(@Nullable Cut cut) {
+		return cut != null && cut.room != null && !cut.room.cave;
 	}
 
 	/**
@@ -534,12 +575,12 @@ public final class TerrainCut {
 	 * The room the player is in, looked for again when they move to another block, the cut moves, the camera turns
 	 * to another side, a block in it changes or a second passes.
 	 */
-	private static @Nullable Room roomAround(Level level, BlockPos feet, int top, int facing, long now) {
+	private static @Nullable Room roomAround(Level level, BlockPos feet, int top, int facing, Direction heading, long now) {
 		if (feet.equals(scannedFeet) && top == scannedTop && facing == scannedFacing && now - scannedAt < RESCAN_NANOS
 				&& !changedSince(scannedAt, now)) {
 			return scannedRoom;
 		}
-		Room room = findRoom(level, feet, top, facing);
+		Room room = findRoom(level, feet, top, facing, heading);
 		if (room != null && scannedRoom != null && room.equals(scannedRoom)) {
 			room = scannedRoom;
 		}
@@ -735,7 +776,7 @@ public final class TerrainCut {
 			maxY = Math.max(maxY, y);
 			maxZ = Math.max(maxZ, z);
 		}
-		return new Room(keep, edge, minX, minY, minZ, maxX, maxY, maxZ, true);
+		return new Room(keep, edge, minX, minY, minZ, maxX, maxY, maxZ, true, top);
 	}
 
 	/** How far towards the camera a spot in the cave's grid is. */
@@ -756,14 +797,53 @@ public final class TerrainCut {
 	 *
 	 * <p>The wall between the camera and the room is left out, like the open front of a doll's house, so the whole
 	 * floor shows.
+	 *
+	 * <p>In a doorway, or in the door itself (an open door counts as a wall), the room is the one the doorway leads
+	 * into, looked for first on the side the player is heading. So the room shows as the player steps through the door,
+	 * rather than the plain cut flashing up in the doorway on the way in and out.
 	 */
-	private static @Nullable Room findRoom(Level level, BlockPos feet, int top, int facing) {
+	private static @Nullable Room findRoom(Level level, BlockPos feet, int top, int facing, Direction heading) {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		if (!open(level, pos.set(feet)) || !covered(level, pos, feet.getX(), feet.getY(), feet.getZ())) {
-			return null;
+		boolean indoors = open(level, pos.set(feet)) && covered(level, pos, feet.getX(), feet.getY(), feet.getZ());
+		if (indoors && !squeezed(level, pos, feet.getX(), feet.getY(), feet.getZ())) {
+			return spreadRoom(level, feet, feet, top, facing);
 		}
+		if (heading.getAxis().isHorizontal()) {
+			for (Direction side : new Direction[] {heading, heading.getOpposite(), heading.getClockWise(), heading.getCounterClockWise()}) {
+				BlockPos next = feet.relative(side);
+				if (open(level, pos.set(next)) && covered(level, pos, next.getX(), next.getY(), next.getZ())) {
+					Room room = spreadRoom(level, next, feet, ceiling(level, next, top), facing);
+					if (room != null) {
+						return room;
+					}
+				}
+			}
+		}
+		return indoors ? spreadRoom(level, feet, feet, top, facing) : null;
+	}
+
+	/**
+	 * Where the room is cut off when looked for from {@code inside}, a block next to the doorway: just under the first
+	 * ceiling over it, found the same way as the RPG view's own cut. In a doorway the player's own cut is the lintel,
+	 * which would cut the room lower than it is once they step in. Without a ceiling there, {@code top}.
+	 */
+	private static int ceiling(Level level, BlockPos inside, int top) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int up = 2; up <= CEILING_SEARCH; up++) {
+			pos.set(inside.getX(), inside.getY() + up, inside.getZ());
+			BlockState state = level.getBlockState(pos);
+			if (!state.isAir() && !state.getCollisionShape(level, pos).isEmpty()) {
+				return pos.getY();
+			}
+		}
+		return top;
+	}
+
+	/** Spreads out from {@code from} to find the room; see {@link #findRoom}. Reach is measured from the player's feet. */
+	private static @Nullable Room spreadRoom(Level level, BlockPos from, BlockPos feet, int top, int facing) {
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		int bottom = feet.getY() - ROOM_DROP;
-		long start = feet.asLong();
+		long start = from.asLong();
 		LongOpenHashSet seen = new LongOpenHashSet();
 		LongOpenHashSet cells = new LongOpenHashSet();
 		LongOpenHashSet wide = new LongOpenHashSet();
@@ -856,7 +936,7 @@ public final class TerrainCut {
 			maxY = Math.max(maxY, Math.min(y, top - 1));
 			maxZ = Math.max(maxZ, z);
 		}
-		return new Room(keep, null, minX, minY, minZ, maxX, maxY, maxZ, false);
+		return new Room(keep, null, minX, minY, minZ, maxX, maxY, maxZ, false, top);
 	}
 
 	/** Which line running towards the camera a block is on. */

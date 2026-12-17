@@ -14,6 +14,7 @@
 		"FogRendererMixin",
 		"GameRendererMixin",
 		"KeyboardInputMixin",
+		"LevelRendererBuildNowMixin",
 		"LevelRendererOutlineMixin",
 		"LivingEntityRendererMixin",
 		"MinecraftMixin",

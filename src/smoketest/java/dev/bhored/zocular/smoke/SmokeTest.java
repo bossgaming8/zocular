@@ -62,6 +62,8 @@ public final class SmokeTest implements ClientModInitializer {
 	private int waitLeft;
 	private boolean finished;
 	private Vec3 before = Vec3.ZERO;
+	/** Where the player stood in the test room before the doorway check. */
+	private BlockPos doorRoom = BlockPos.ZERO;
 
 	@Override
 	public void onInitializeClient() {
@@ -292,6 +294,27 @@ public final class SmokeTest implements ClientModInitializer {
 		step(5, "chests off", minecraft -> {
 			command(minecraft, "setblock ~-2 ~ ~1 minecraft:air");
 			command(minecraft, "setblock ~ ~4 ~ minecraft:air");
+		});
+		// A door in the east wall. Standing in the open door (which counts as a wall), the room behind it already shows,
+		// instead of the plain cut flashing up in the doorway.
+		step(5, "door", minecraft -> {
+			doorRoom = minecraft.player.blockPosition();
+			BlockPos door = doorRoom.offset(3, 0, 0);
+			command(minecraft, "setblock " + door.getX() + " " + door.getY() + " " + door.getZ() + " minecraft:oak_door[facing=west,half=lower,open=true]");
+			command(minecraft, "setblock " + door.getX() + " " + (door.getY() + 1) + " " + door.getZ() + " minecraft:oak_door[facing=west,half=upper,open=true]");
+			command(minecraft, "tp @p " + (door.getX() + 0.5) + " " + door.getY() + " " + (door.getZ() + 0.5) + " 90 0");
+		});
+		step(30, "in the door", minecraft -> {
+			BlockPos door = doorRoom.offset(3, 0, 0);
+			check(TerrainCut.roomShown(), "standing in the open door the room behind it shows");
+			check(TerrainCut.hides(door.getX() + 5, door.getY() - 1, door.getZ()), "the ground outside is hidden while in the doorway");
+		});
+		shot("rpg-room-doorway");
+		step(5, "door off", minecraft -> {
+			BlockPos door = doorRoom.offset(3, 0, 0);
+			command(minecraft, "setblock " + door.getX() + " " + (door.getY() + 1) + " " + door.getZ() + " minecraft:stone");
+			command(minecraft, "setblock " + door.getX() + " " + door.getY() + " " + door.getZ() + " minecraft:stone");
+			command(minecraft, "tp @p " + (doorRoom.getX() + 0.5) + " " + doorRoom.getY() + " " + (doorRoom.getZ() + 0.5) + " 90 0");
 		});
 		step(5, "walls off", minecraft -> {
 			for (String wall : new String[] {"fill ~-3 ~ ~-3 ~3 ~2 ~-3", "fill ~-3 ~ ~3 ~3 ~2 ~3", "fill ~-3 ~ ~-3 ~-3 ~2 ~3", "fill ~3 ~ ~-3 ~3 ~2 ~3"}) {
