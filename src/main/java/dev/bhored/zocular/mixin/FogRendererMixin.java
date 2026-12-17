@@ -1,6 +1,5 @@
 package dev.bhored.zocular.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.camera.TerrainCut;
@@ -9,8 +8,11 @@ import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FogRenderer.class)
 public abstract class FogRendererMixin {
@@ -21,9 +23,14 @@ public abstract class FogRendererMixin {
 	 * <p>Inside a room in the RPG view the fog closes in instead, just past the room's far corner, so the world around
 	 * the room fades into the sky and only the room shows, like a house in the handheld games. Underground it closes in
 	 * a little way past the player, so the cave melts into the sky around them.
+	 *
+	 * <p>This runs once the render distance is set, rather than where the method returns: Sodium copies the fog where it returns,
+	 * and which of the two went first changed from one launch to the next. When Sodium went first the world around
+	 * a room was drawn without the room's fog.
 	 */
-	@ModifyReturnValue(method = "setupFog", at = @At("RETURN"))
-	private FogData zocular$farViewFog(FogData fog, @Local(argsOnly = true) Camera camera) {
+	@Inject(method = "setupFog", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/fog/FogData;renderDistanceEnd:F",
+			opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
+	private void zocular$farViewFog(CallbackInfoReturnable<FogData> cir, @Local(argsOnly = true) Camera camera, @Local FogData fog) {
 		float extra = FarView.extraDistance();
 		if (extra > 0.0F) {
 			fog.renderDistanceStart += extra;
@@ -42,6 +49,5 @@ public abstract class FogRendererMixin {
 			fog.skyEnd = Mth.lerp(fade, fog.skyEnd, 0.0F);
 			fog.cloudEnd = Mth.lerp(fade, fog.cloudEnd, 0.0F);
 		}
-		return fog;
 	}
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.2 (Minecraft 26.3)
+
+- Walking into a room in the RPG view now switches to the room view in one clean step. Before, the world could show half cut away for a moment, and with shaders the whole screen could flash white or show the rock under the house while the room was still being drawn.
+- The room view now turns on while you stand in an open doorway, so the house no longer flashes up cut flat at door height on the way in.
+- Inside a room the sky shows straight away instead of fading in over the rock and the hills around the house.
+- With Sodium, the world around a room sometimes stayed in view instead of fading into the sky, depending on the launch. It now fades every time.
+
 ## 2.7.1 (Minecraft 26.3)
 
 - The freecam panel now starts in the middle of the left edge instead of the top-left corner, so it stops covering your minimap (Xaero's and most others live up there). If you already moved it with `/zocular hud`, it stays where you put it.
