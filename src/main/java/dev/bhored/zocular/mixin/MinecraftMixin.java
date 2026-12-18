@@ -1,8 +1,12 @@
 package dev.bhored.zocular.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.TargetOutline;
 import dev.bhored.zocular.util.Keys;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.HitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
+	/** In the RPG view, what you're aiming at is outlined in place of the hidden crosshair (see LevelRendererOutlineMixin). */
+	@ModifyReturnValue(method = "shouldEntityAppearGlowing", at = @At("RETURN"))
+	private boolean zocular$targetOutline(boolean original, @Local(argsOnly = true) Entity entity) {
+		return original || TargetOutline.outlines(entity);
+	}
+
 	@Inject(method = "handleKeybinds", at = @At("HEAD"))
 	private void zocular$cameraControls(CallbackInfo ci) {
 		CameraControl.get().handleMouseActions((Minecraft) (Object) this);

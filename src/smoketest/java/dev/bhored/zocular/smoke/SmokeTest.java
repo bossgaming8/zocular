@@ -3,6 +3,7 @@ package dev.bhored.zocular.smoke;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.TargetOutline;
 import dev.bhored.zocular.camera.TerrainCut;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.config.ZocularConfig;
@@ -29,6 +30,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -59,6 +62,8 @@ public final class SmokeTest implements ClientModInitializer {
 	private int waitLeft;
 	private boolean finished;
 	private Vec3 before = Vec3.ZERO;
+	/** Where the player stood in the test room before the doorway check. */
+	private BlockPos doorRoom = BlockPos.ZERO;
 
 	@Override
 	public void onInitializeClient() {
@@ -117,6 +122,9 @@ public final class SmokeTest implements ClientModInitializer {
 
 	private void buildSteps() {
 		step(40, "set up the world", minecraft -> {
+			// A run that stopped early can leave the RPG view remembered.
+			ZocularConfig.get().rpg.resume = false;
+			CameraControl.get().stopAll(minecraft);
 			command(minecraft, "time set 6000");
 			command(minecraft, "weather clear");
 			command(minecraft, "fill ~5 ~ ~5 ~9 ~6 ~9 minecraft:oak_log");
@@ -175,6 +183,13 @@ public final class SmokeTest implements ClientModInitializer {
 		step(0, "keyframe added", minecraft -> check(CameraControl.get().path().size() == 1,
 			"a click adds a keyframe, got " + CameraControl.get().path().size()));
 		shot("freecam");
+		step(5, "panel compact", minecraft -> press(Keybinds.FREECAM_PANEL));
+		step(0, "panel is compact", minecraft -> check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.COMPACT, "H makes the panel compact"));
+		step(5, "panel hidden", minecraft -> press(Keybinds.FREECAM_PANEL));
+		step(0, "panel is hidden", minecraft -> check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.HIDDEN, "H again hides the panel"));
+		shot("freecam-hidden");
+		step(5, "panel full", minecraft -> press(Keybinds.FREECAM_PANEL));
+		step(0, "panel is full", minecraft -> check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.FULL, "H a third time brings the full panel back"));
 		step(15, "freecam off", minecraft -> press(Keybinds.FREECAM));
 		step(0, "freecam gone", minecraft -> {
 			check(CameraControl.get().mode() == CameraControl.Mode.NONE, "freecam is off");
@@ -283,6 +298,27 @@ public final class SmokeTest implements ClientModInitializer {
 			command(minecraft, "setblock ~-2 ~ ~1 minecraft:air");
 			command(minecraft, "setblock ~ ~4 ~ minecraft:air");
 		});
+		// A door in the east wall. Standing in the open door (which counts as a wall), the room behind it already shows,
+		// instead of the plain cut flashing up in the doorway.
+		step(5, "door", minecraft -> {
+			doorRoom = minecraft.player.blockPosition();
+			BlockPos door = doorRoom.offset(3, 0, 0);
+			command(minecraft, "setblock " + door.getX() + " " + door.getY() + " " + door.getZ() + " minecraft:oak_door[facing=west,half=lower,open=true]");
+			command(minecraft, "setblock " + door.getX() + " " + (door.getY() + 1) + " " + door.getZ() + " minecraft:oak_door[facing=west,half=upper,open=true]");
+			command(minecraft, "tp @p " + (door.getX() + 0.5) + " " + door.getY() + " " + (door.getZ() + 0.5) + " 90 0");
+		});
+		step(30, "in the door", minecraft -> {
+			BlockPos door = doorRoom.offset(3, 0, 0);
+			check(TerrainCut.roomShown(), "standing in the open door the room behind it shows");
+			check(TerrainCut.hides(door.getX() + 5, door.getY() - 1, door.getZ()), "the ground outside is hidden while in the doorway");
+		});
+		shot("rpg-room-doorway");
+		step(5, "door off", minecraft -> {
+			BlockPos door = doorRoom.offset(3, 0, 0);
+			command(minecraft, "setblock " + door.getX() + " " + (door.getY() + 1) + " " + door.getZ() + " minecraft:stone");
+			command(minecraft, "setblock " + door.getX() + " " + door.getY() + " " + door.getZ() + " minecraft:stone");
+			command(minecraft, "tp @p " + (doorRoom.getX() + 0.5) + " " + doorRoom.getY() + " " + (doorRoom.getZ() + 0.5) + " 90 0");
+		});
 		step(5, "walls off", minecraft -> {
 			for (String wall : new String[] {"fill ~-3 ~ ~-3 ~3 ~2 ~-3", "fill ~-3 ~ ~3 ~3 ~2 ~3", "fill ~-3 ~ ~-3 ~-3 ~2 ~3", "fill ~3 ~ ~-3 ~3 ~2 ~3"}) {
 				command(minecraft, wall + " minecraft:air");
@@ -323,8 +359,41 @@ public final class SmokeTest implements ClientModInitializer {
 			check(Math.abs(Mth.wrapDegrees(yaw - 270.0F)) < 3.0F, "] turns the RPG camera a quarter, yaw " + yaw);
 		});
 		step(40, "turn back", minecraft -> press(Keybinds.ROLL_LEFT));
-		step(5, "rpg off", minecraft -> press(Keybinds.RPG));
+		// No crosshair in the RPG view, so the mob you're aiming at gets a white outline instead.
+		step(10, "target pig", minecraft -> {
+			command(minecraft, "tp @p ~ ~ ~ 180 30");
+			command(minecraft, "summon minecraft:pig ~ ~ ~-2 {NoAI:1b,Tags:[\"zocular_target\"]}");
+		});
+		step(0, "target outlined", minecraft -> {
+			Entity pig = minecraft.crosshairPickEntity;
+			check(pig instanceof Pig, "the player aims at the test pig, got " + pig);
+			check(pig != null && minecraft.shouldEntityAppearGlowing(pig), "the pig being aimed at gets an outline");
+			check(pig != null && TargetOutline.color(pig, pig.getTeamColor()) == TargetOutline.WHITE, "the outline is white");
+			ZocularConfig.get().rpg.outline = false;
+			check(pig != null && !minecraft.shouldEntityAppearGlowing(pig), "with Outline your target off there is no outline");
+			ZocularConfig.get().rpg.outline = true;
+		});
+		shot("rpg-target-outline");
+		step(5, "invisible pig", minecraft -> command(minecraft, "effect give @e[tag=zocular_target] minecraft:invisibility 30 0 true"));
+		step(0, "invisible not outlined", minecraft -> {
+			Entity pig = minecraft.crosshairPickEntity;
+			check(pig instanceof Pig && !minecraft.shouldEntityAppearGlowing(pig), "an invisible mob is not outlined");
+		});
+		step(2, "target gone", minecraft -> command(minecraft, "kill @e[tag=zocular_target]"));
+		// Leaving the world (or quitting, or dying) ends the view but the game remembers it was on.
+		step(5, "rpg remembered", minecraft -> {
+			check(ZocularConfig.get().rpg.resume, "turning the RPG view on is remembered");
+			CameraControl.get().onDisconnect(minecraft);
+			check(!CameraControl.get().rpgActive(), "leaving the world ends the RPG view");
+		});
+		step(5, "rpg comes back", minecraft -> check(CameraControl.get().rpgActive(), "the RPG view comes back on by itself when the player is back"));
+		step(40, "rpg off", minecraft -> press(Keybinds.RPG));
 		step(0, "rpg gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view is off"));
+		step(0, "rpg off remembered", minecraft -> {
+			check(!ZocularConfig.get().rpg.resume, "turning the RPG view off is remembered too");
+			CameraControl.get().onDisconnect(minecraft);
+		});
+		step(5, "rpg stays off", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "a view the player turned off stays off"));
 
 		// Underground the RPG view's cut goes through rock. A block of deepslate with a cave carved in it, too big to
 		// count as a room, two long tunnels, a second cave next to it that doesn't join it, and ores in the rock around.
