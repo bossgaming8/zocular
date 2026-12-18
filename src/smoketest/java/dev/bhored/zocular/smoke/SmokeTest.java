@@ -122,6 +122,9 @@ public final class SmokeTest implements ClientModInitializer {
 
 	private void buildSteps() {
 		step(40, "set up the world", minecraft -> {
+			// A run that stopped early can leave the RPG view remembered.
+			ZocularConfig.get().rpg.resume = false;
+			CameraControl.get().stopAll(minecraft);
 			command(minecraft, "time set 6000");
 			command(minecraft, "weather clear");
 			command(minecraft, "fill ~5 ~ ~5 ~9 ~6 ~9 minecraft:oak_log");
@@ -377,8 +380,20 @@ public final class SmokeTest implements ClientModInitializer {
 			check(pig instanceof Pig && !minecraft.shouldEntityAppearGlowing(pig), "an invisible mob is not outlined");
 		});
 		step(2, "target gone", minecraft -> command(minecraft, "kill @e[tag=zocular_target]"));
-		step(5, "rpg off", minecraft -> press(Keybinds.RPG));
+		// Leaving the world (or quitting, or dying) ends the view but the game remembers it was on.
+		step(5, "rpg remembered", minecraft -> {
+			check(ZocularConfig.get().rpg.resume, "turning the RPG view on is remembered");
+			CameraControl.get().onDisconnect(minecraft);
+			check(!CameraControl.get().rpgActive(), "leaving the world ends the RPG view");
+		});
+		step(5, "rpg comes back", minecraft -> check(CameraControl.get().rpgActive(), "the RPG view comes back on by itself when the player is back"));
+		step(40, "rpg off", minecraft -> press(Keybinds.RPG));
 		step(0, "rpg gone", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view is off"));
+		step(0, "rpg off remembered", minecraft -> {
+			check(!ZocularConfig.get().rpg.resume, "turning the RPG view off is remembered too");
+			CameraControl.get().onDisconnect(minecraft);
+		});
+		step(5, "rpg stays off", minecraft -> check(CameraControl.get().mode() == CameraControl.Mode.NONE, "a view the player turned off stays off"));
 
 		// Underground the RPG view's cut goes through rock. A block of deepslate with a cave carved in it, too big to
 		// count as a room, two long tunnels, a second cave next to it that doesn't join it, and ores in the rock around.
