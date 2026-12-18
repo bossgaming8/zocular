@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.bhored.zocular.Keybinds;
 import dev.bhored.zocular.Zoom;
 import dev.bhored.zocular.camera.CameraControl;
+import dev.bhored.zocular.camera.TargetOutline;
 import dev.bhored.zocular.camera.TerrainCut;
 import dev.bhored.zocular.camera.FarView;
 import dev.bhored.zocular.config.Settings;
@@ -21,6 +22,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +45,8 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		input.resizeWindow(1920, 1080);
 		context.waitTicks(2);
 		checkDefaultKeys(context);
+		// A run that stopped early can leave the RPG view remembered, and it would switch itself on in the new world.
+		context.runOnClient(minecraft -> ZocularConfig.get().rpg.resume = false);
 
 		settingsPages(context, "title");
 		compactLayout(context, input);
@@ -214,7 +219,11 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.takeScreenshot("freecam-compact");
 		input.pressKey(Keybinds.FREECAM_PANEL);
 		context.waitTicks(2);
-		check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.FULL, "the panel key should expand it again");
+		check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.HIDDEN, "a second press should hide the freecam panel");
+		context.takeScreenshot("freecam-hidden");
+		input.pressKey(Keybinds.FREECAM_PANEL);
+		context.waitTicks(2);
+		check(ZocularConfig.get().hud.freecamPanel == ZocularConfig.PanelMode.FULL, "a third press should bring the full panel back");
 
 		Vec3 playerAfter = context.computeOnClient(minecraft -> minecraft.player.position());
 		check(playerAfter.distanceTo(playerBefore) < 0.01, "the player must stay put while freecam moves");
@@ -382,6 +391,7 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(TerrainCut.hides(0, -59, 23), "the wall between the camera and the room should be hidden");
 		context.takeScreenshot("rpg-room");
 		roomBlockEntities(context, world);
+		roomDoorway(context, world);
 		for (String wall : new String[] {"fill -3 -60 17 3 -58 17", "fill -3 -60 23 3 -58 23", "fill -3 -60 17 -3 -58 23", "fill 3 -60 17 3 -58 23"}) {
 			world.getServer().runCommand(wall + " minecraft:air");
 		}
@@ -413,11 +423,70 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(Math.abs(Mth.wrapDegrees(turned - 270.0F)) < 3.0F, "] should turn the RPG camera a quarter, yaw " + turned);
 		input.pressKey(Keybinds.ROLL_LEFT);
 		context.waitTicks(40);
+		targetOutline(context, world);
+
+		// Leaving the world (or quitting, or dying) ends the view but the game remembers it was on.
+		check(ZocularConfig.get().rpg.resume, "turning the RPG view on should be remembered");
+		context.runOnClient(minecraft -> CameraControl.get().onDisconnect(minecraft));
+		check(!CameraControl.get().rpgActive(), "leaving the world should end the RPG view");
+		context.waitTicks(5);
+		check(CameraControl.get().rpgActive(), "the RPG view should come back on by itself when the player is back");
+		context.waitTicks(40);
 
 		input.pressKey(Keybinds.RPG);
 		context.waitTicks(3);
 		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view should be off");
+		check(!ZocularConfig.get().rpg.resume, "turning the RPG view off should be remembered too");
+		context.runOnClient(minecraft -> CameraControl.get().onDisconnect(minecraft));
+		context.waitTicks(5);
+		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "a view the player turned off should stay off");
 		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
+	}
+
+	/**
+	 * The RPG view has no crosshair, so the mob the player is aiming at gets a white outline: only while it is in
+	 * reach, never while it is invisible, and not with the setting off.
+	 */
+	private static void targetOutline(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("tp @p 0.5 -60 20.5 180 30");
+		world.getServer().runCommand("summon minecraft:pig 0.5 -60 18.5 {NoAI:1b,Tags:[\"zocular_target\"]}");
+		ZocularConfig.Rpg config = ZocularConfig.get().rpg;
+		try {
+			context.waitTicks(10);
+			check(context.computeOnClient(minecraft -> minecraft.crosshairPickEntity instanceof Pig), "the player should be aiming at the test pig");
+			int aimed = outlineColor(context);
+			check(aimed == TargetOutline.WHITE, "the pig being aimed at should get a white outline, got " + Integer.toHexString(aimed));
+			context.takeScreenshot("rpg-target-outline");
+
+			config.outline = false;
+			check(outlineColor(context) == 0, "with Outline your target off the pig should have no outline");
+			config.outline = true;
+
+			world.getServer().runCommand("effect give @e[tag=zocular_target] minecraft:invisibility 30 0 true");
+			context.waitTicks(5);
+			check(outlineColor(context) == 0, "an invisible mob must not be outlined");
+			world.getServer().runCommand("effect clear @e[tag=zocular_target]");
+
+			world.getServer().runCommand("tp @e[tag=zocular_target] 0.5 -60 12.5");
+			context.waitTicks(5);
+			check(outlineColor(context) == 0, "a mob out of reach should not be outlined");
+		} finally {
+			config.outline = true;
+			world.getServer().runCommand("kill @e[tag=zocular_target]");
+			context.waitTicks(2);
+		}
+	}
+
+	/** The outline colour the test pig gets in its render state this frame (0 for none). */
+	private static int outlineColor(ClientGameTestContext context) {
+		return context.computeOnClient(minecraft -> {
+			for (Entity entity : minecraft.level.entitiesForRendering()) {
+				if (entity instanceof Pig) {
+					return minecraft.getEntityRenderDispatcher().getRenderer(entity).createRenderState(entity, 1.0F).outlineColor;
+				}
+			}
+			throw new AssertionError("the test pig should be there");
+		});
 	}
 
 	/**
@@ -526,6 +595,35 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		check(extractBlockEntity(context, onRoof) == null, "the chest on the cut-away roof should be hidden with it");
 		world.getServer().runCommand("setblock -2 -60 21 minecraft:air");
 		world.getServer().runCommand("setblock 0 -56 20 minecraft:air");
+	}
+
+	/**
+	 * A door in the room's east wall. Standing in the open door (which counts as a wall) or just outside it, the old
+	 * room finder gave up and the plain cut flashed up for a moment on the way in and out; the room should already
+	 * show while the player is in the doorway, and go once they are outside.
+	 */
+	private static void roomDoorway(ClientGameTestContext context, TestSingleplayerContext world) {
+		// The block building test left planks just inside where the door goes.
+		world.getServer().runCommand("fill 2 -60 20 2 -59 20 minecraft:air");
+		world.getServer().runCommand("setblock 3 -60 20 minecraft:oak_door[facing=west,half=lower,open=true]");
+		world.getServer().runCommand("setblock 3 -59 20 minecraft:oak_door[facing=west,half=upper,open=true]");
+		world.getServer().runCommand("tp @p 5.5 -60 20.5 90 0");
+		context.waitTicks(30);
+		check(!TerrainCut.roomShown(), "outside the door the room view should be off");
+		world.getServer().runCommand("tp @p 3.5 -60 20.5 90 0");
+		context.waitTicks(30);
+		String state = context.computeOnClient(minecraft -> "feet " + minecraft.player.blockPosition().toShortString()
+			+ " cut " + CameraControl.get().rpgCut() + " active " + TerrainCut.active() + " cave " + TerrainCut.caveShown()
+			+ " lid " + TerrainCut.lidShown());
+		check(TerrainCut.roomShown(), "standing in the open door the room behind it should show, " + state);
+		check(!TerrainCut.hides(3, -60, 20) && !TerrainCut.hides(0, -61, 20), "the door and the room's floor should be drawn");
+		check(TerrainCut.hides(8, -61, 20), "the ground outside should be hidden while in the doorway");
+		context.takeScreenshot("rpg-room-doorway");
+		world.getServer().runCommand("tp @p 0.5 -60 20.5 90 0");
+		world.getServer().runCommand("setblock 3 -59 20 minecraft:stone");
+		world.getServer().runCommand("setblock 3 -60 20 minecraft:stone");
+		context.waitTicks(30);
+		check(TerrainCut.roomShown(), "back inside the closed room the room view should stay");
 	}
 
 	/** What the block entity at this spot would be drawn with this frame, or null when it isn't drawn. */

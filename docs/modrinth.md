@@ -32,13 +32,13 @@ Press **I** and the camera flies out and directs the scene like a western film, 
 - Can switch Iris shaders on or off for the shot and put them back afterwards.
 
 ### Freecam
-Press **F4** to fly the camera anywhere while your character waits where you left it. Blocks stop the camera unless you turn on noclip, and taking damage snaps you straight back. The freecam panel has a Hide button (**H**) if you want a cleaner screen.
+Press **F4** to fly the camera anywhere while your character waits where you left it. Blocks stop the camera unless you turn on noclip, and taking damage snaps you straight back. The freecam panel sits on the left edge, clear of your minimap; press **H** to shrink it to one line, again to hide it, and again to bring it back.
 
 ### Camera paths
 In freecam, **left-click** to drop keyframes along a route and **right-click** to play them back as one smooth shot. The camera follows a spline at an even speed with gentle easing, which makes it easy to film build tours and trailers.
 
 ### RPG view
-Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it. Indoors, the roof is cut away, and inside a closed room only the room is shown, open at the front like a doll's house with the lights on, like walking into a house in the handheld games.
+Press **0** for a top-down camera like a handheld RPG. North stays at the top of the screen, **W A S D** walk up, left, down and right, and you turn to face the way you walk. The mouse still aims, so you can mine and build what is in front of you, and whatever you're aiming at gets a white outline. **[** and **]** turn the camera, and holding **C** while you scroll raises or lowers it. Indoors, the roof is cut away, and inside a closed room only the room is shown, open at the front like a doll's house with the lights on, like walking into a house in the handheld games.
 
 Playing **Cobblemon**? Zocular runs alongside it on Fabric 1.21.1, and the RPG view gives your adventure the top-down look of the handheld games.
 
@@ -61,7 +61,7 @@ Everything lives in one settings screen: open it from Mod Menu, type `/zocular`,
 | Cinematic camera | `I` |
 | Next shot | `R` |
 | Freecam | `F4` |
-| Freecam panel full / compact | `H` |
+| Freecam panel full / compact / hidden | `H` |
 | RPG view | `0` |
 | Roll left / right / level | `[` / `]` / `\` |
 | Switch shoulder | not bound |

@@ -87,21 +87,31 @@ public final class CameraControl {
 	}
 
 	public void tick(Minecraft minecraft) {
+		boolean modeKey = false;
 		if (Keys.pressed(Keybinds.FREECAM)) {
+			modeKey = true;
 			toggleFreecam(minecraft);
 		}
 		if (Keys.pressed(Keybinds.CINEMATIC)) {
+			modeKey = true;
 			toggleCinematic(minecraft);
 		}
 		if (Keys.pressed(Keybinds.OVERHEAD)) {
+			modeKey = true;
 			toggleOverhead(minecraft, Overhead.Style.OVERHEAD);
 		}
 		if (Keys.pressed(Keybinds.LEAGUE)) {
+			modeKey = true;
 			toggleOverhead(minecraft, Overhead.Style.LEAGUE);
 		}
 		if (Keys.pressed(Keybinds.RPG)) {
+			modeKey = true;
 			toggleOverhead(minecraft, Overhead.Style.RPG);
 		}
+		if (modeKey) {
+			rememberRpg(rpgActive());
+		}
+		resumeRpg(minecraft);
 		// The roll keys turn the overhead camera a step at a time; elsewhere they are read while held.
 		if (Keys.pressed(Keybinds.ROLL_LEFT) && mode == Mode.OVERHEAD) {
 			overhead.turn(-1);
@@ -122,7 +132,16 @@ public final class CameraControl {
 		if (Keys.pressed(Keybinds.FREECAM_PANEL)) {
 			if (mode == Mode.FREECAM) {
 				ZocularConfig.Hud hud = ZocularConfig.get().hud;
-				hud.freecamPanel = hud.freecamPanel == PanelMode.FULL ? PanelMode.COMPACT : PanelMode.FULL;
+				hud.freecamPanel = switch (hud.freecamPanel) {
+					case FULL -> PanelMode.COMPACT;
+					case COMPACT -> PanelMode.HIDDEN;
+					case HIDDEN -> PanelMode.FULL;
+				};
+				if (hud.freecamPanel == PanelMode.HIDDEN) {
+					Notices.show(Component.translatable("zocular.notice.freecam_panel_hidden",
+						Keybinds.FREECAM_PANEL.getTranslatedKeyMessage()));
+				}
+				ZocularConfig.save();
 			}
 		}
 		if (Keys.pressed(Keybinds.SHOULDER)) {
@@ -176,7 +195,7 @@ public final class CameraControl {
 		lastFrame = now;
 
 		Zoom.update(minecraft, dt);
-		updateCulling(minecraft);
+		updateCulling(minecraft, dt);
 		float worldDt = worldSeconds(minecraft, partialTicks, dt);
 		if (mode == Mode.NONE || owner == null || minecraft.level == null) {
 			return null;
@@ -387,6 +406,28 @@ public final class CameraControl {
 		showOverheadTitle(style);
 	}
 
+	/**
+	 * Remembers whether the player chose the RPG view. Only their own keys change this: leaving the world, quitting
+	 * the game or dying ends the view without forgetting it, so it comes back when they return.
+	 */
+	private static void rememberRpg(boolean on) {
+		ZocularConfig.Rpg rpg = ZocularConfig.get().rpg;
+		if (rpg.resume != on) {
+			rpg.resume = on;
+			ZocularConfig.save();
+		}
+	}
+
+	/** Turns the RPG view back on once the player is in a world again, if it was on when they left. */
+	private void resumeRpg(Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (mode != Mode.NONE || !ZocularConfig.get().rpg.resume || player == null || minecraft.level == null
+			|| !player.isAlive() || minecraft.screen != null) {
+			return;
+		}
+		toggleOverhead(minecraft, Overhead.Style.RPG);
+	}
+
 	/** The overhead and League views play with a free cursor; the RPG view aims with the mouse as usual. */
 	private void claimCursor(Minecraft minecraft, Overhead.Style style) {
 		if (style == Overhead.Style.RPG) {
@@ -439,9 +480,9 @@ public final class CameraControl {
 	}
 
 	/** Keeps the RPG view's cutaway (see {@link TerrainCut}) where the RPG view wants it. */
-	private void updateCulling(Minecraft minecraft) {
+	private void updateCulling(Minecraft minecraft, float dt) {
 		TerrainCut.update(minecraft, rpgCut(), owner != null ? owner : minecraft.player, overhead.viewDistance(),
-			ZocularConfig.get().rpg.angle, overhead.yaw());
+			ZocularConfig.get().rpg.angle, overhead.yaw(), dt);
 	}
 
 	private void endOverhead(Minecraft minecraft) {
@@ -467,7 +508,7 @@ public final class CameraControl {
 	}
 
 	private void release(Minecraft minecraft) {
-		TerrainCut.update(minecraft, Double.NaN, null, 0.0F, 0.0F, 0.0F);
+		TerrainCut.update(minecraft, Double.NaN, null, 0.0F, 0.0F, 0.0F, 0.0F);
 		minecraft.options.setCameraType(previousCameraType);
 		restoreHud(minecraft);
 		owner = null;
