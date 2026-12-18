@@ -87,21 +87,31 @@ public final class CameraControl {
 	}
 
 	public void tick(Minecraft minecraft) {
+		boolean modeKey = false;
 		if (Keys.pressed(Keybinds.FREECAM)) {
+			modeKey = true;
 			toggleFreecam(minecraft);
 		}
 		if (Keys.pressed(Keybinds.CINEMATIC)) {
+			modeKey = true;
 			toggleCinematic(minecraft);
 		}
 		if (Keys.pressed(Keybinds.OVERHEAD)) {
+			modeKey = true;
 			toggleOverhead(minecraft, Overhead.Style.OVERHEAD);
 		}
 		if (Keys.pressed(Keybinds.LEAGUE)) {
+			modeKey = true;
 			toggleOverhead(minecraft, Overhead.Style.LEAGUE);
 		}
 		if (Keys.pressed(Keybinds.RPG)) {
+			modeKey = true;
 			toggleOverhead(minecraft, Overhead.Style.RPG);
 		}
+		if (modeKey) {
+			rememberRpg(rpgActive());
+		}
+		resumeRpg(minecraft);
 		// The roll keys turn the overhead camera a step at a time; elsewhere they are read while held.
 		if (Keys.pressed(Keybinds.ROLL_LEFT) && mode == Mode.OVERHEAD) {
 			overhead.turn(-1);
@@ -394,6 +404,28 @@ public final class CameraControl {
 		mode = Mode.OVERHEAD;
 		claimCursor(minecraft, style);
 		showOverheadTitle(style);
+	}
+
+	/**
+	 * Remembers whether the player chose the RPG view. Only their own keys change this: leaving the world, quitting
+	 * the game or dying ends the view without forgetting it, so it comes back when they return.
+	 */
+	private static void rememberRpg(boolean on) {
+		ZocularConfig.Rpg rpg = ZocularConfig.get().rpg;
+		if (rpg.resume != on) {
+			rpg.resume = on;
+			ZocularConfig.save();
+		}
+	}
+
+	/** Turns the RPG view back on once the player is in a world again, if it was on when they left. */
+	private void resumeRpg(Minecraft minecraft) {
+		LocalPlayer player = minecraft.player;
+		if (mode != Mode.NONE || !ZocularConfig.get().rpg.resume || player == null || minecraft.level == null
+			|| !player.isAlive() || minecraft.gui.screen() != null) {
+			return;
+		}
+		toggleOverhead(minecraft, Overhead.Style.RPG);
 	}
 
 	/** The overhead and League views play with a free cursor; the RPG view aims with the mouse as usual. */
