@@ -45,6 +45,8 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		input.resizeWindow(1920, 1080);
 		context.waitTicks(2);
 		checkDefaultKeys(context);
+		// A run that stopped early can leave the RPG view remembered, and it would switch itself on in the new world.
+		context.runOnClient(minecraft -> ZocularConfig.get().rpg.resume = false);
 
 		settingsPages(context, "title");
 		compactLayout(context, input);
@@ -423,9 +425,21 @@ public final class ZocularClientTest implements FabricClientGameTest {
 		context.waitTicks(40);
 		targetOutline(context, world);
 
+		// Leaving the world (or quitting, or dying) ends the view but the game remembers it was on.
+		check(ZocularConfig.get().rpg.resume, "turning the RPG view on should be remembered");
+		context.runOnClient(minecraft -> CameraControl.get().onDisconnect(minecraft));
+		check(!CameraControl.get().rpgActive(), "leaving the world should end the RPG view");
+		context.waitTicks(5);
+		check(CameraControl.get().rpgActive(), "the RPG view should come back on by itself when the player is back");
+		context.waitTicks(40);
+
 		input.pressKey(Keybinds.RPG);
 		context.waitTicks(3);
 		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "the RPG view should be off");
+		check(!ZocularConfig.get().rpg.resume, "turning the RPG view off should be remembered too");
+		context.runOnClient(minecraft -> CameraControl.get().onDisconnect(minecraft));
+		context.waitTicks(5);
+		check(CameraControl.get().mode() == CameraControl.Mode.NONE, "a view the player turned off should stay off");
 		check(context.computeOnClient(minecraft -> minecraft.options.getCameraType()) == CameraType.FIRST_PERSON, "first person should be restored");
 	}
 
