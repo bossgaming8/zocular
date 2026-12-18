@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.8.0 (Minecraft 26.4)
+
+- The RPG view now stays on. If it was on when you left a world, quit the game or died, it switches back on by itself when you join again or respawn. Press **0** to turn it off and it stays off.
+
 ## 2.7.2 (Minecraft 26.4)
 
 - Walking into a room in the RPG view now switches to the room view in one clean step. Before, the world could show half cut away for a moment, and with shaders the whole screen could flash white or show the rock under the house while the room was still being drawn.

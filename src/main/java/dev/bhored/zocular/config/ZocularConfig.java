@@ -164,6 +164,8 @@ public final class ZocularConfig {
 		public boolean cutaway = true;
 		public boolean rooms = true;
 		public boolean outline = true;
+		/** Whether the RPG view was on when the player last left the game; it comes back on when they return. */
+		public boolean resume = false;
 	}
 
 	public static final class Roll {
