@@ -21,6 +21,9 @@
 		],
 		"modmenu": [
 			"dev.bhored.zocular.compat.ModMenuEntry"
+		],
+		"frex_flawless_frames": [
+			"dev.bhored.zocular.compat.FlawlessFrames"
 		]
 	},
 	"mixins": [

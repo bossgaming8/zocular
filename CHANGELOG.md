@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.8.0 (Minecraft 26.3)
+
+- The RPG view now stays on. If it was on when you left a world, quit the game or died, it switches back on by itself when you join again or respawn. Press **0** to turn it off and it stays off.
+
+## 2.7.2 (Minecraft 26.3)
+
+- Walking into a room in the RPG view now switches to the room view in one clean step. Before, the world could show half cut away for a moment, and with shaders the whole screen could flash white or show the rock under the house while the room was still being drawn.
+- The room view now turns on while you stand in an open doorway, so the house no longer flashes up cut flat at door height on the way in.
+- Inside a room the sky shows straight away instead of fading in over the rock and the hills around the house.
+- With Sodium, the world around a room sometimes stayed in view instead of fading into the sky, depending on the launch. It now fades every time.
+
+## 2.7.1 (Minecraft 26.3)
+
+- The freecam panel now starts in the middle of the left edge instead of the top-left corner, so it stops covering your minimap (Xaero's and most others live up there). If you already moved it with `/zocular hud`, it stays where you put it.
+- **H** now goes full, compact, hidden, then back to full, so you can clear the panel off the screen completely while you fly. A short message tells you how to bring it back.
+
+## 2.7.0 (Minecraft 26.3)
+
+- The RPG view has no crosshair, so the mob, player or thing you're aiming at now gets a white outline, the same outline as the Glowing effect. It only shows when it's close enough to hit, and never on anyone who's invisible. Turn it off with Outline your target under Camera > RPG view.
+
 ## 2.6.2 (Minecraft 26.3)
 
 - Underground, the RPG view now shows only the cave you're in, open at the front like a room and with the lights on, while everything around it fades into the sky. Before, the view sliced the rock flat around you, so ores and other caves showed all around. Ores in your cave's own walls still show, the same as standing there. Turn it off with Room view under Camera > RPG view.
